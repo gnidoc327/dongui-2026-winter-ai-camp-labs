@@ -561,6 +561,30 @@ CMD [<span class="k">"app.handler"</span>]
 </section>
 
 <section class="slide">
+  <h2>S3 연동: 이미지는 그대로, 모델만 바꾸기</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1.1fr; gap:44px; margin-top:24px; flex:none">
+    <div class="steps" style="gap:18px">
+      <div><div class="n">1</div><div><b>배포할 때 모델을 S3에도</b><span><code>s3://power-models/models/model.joblib</code></span></div></div>
+      <div><div class="n">2</div><div><b>Lambda는 켜질 때 S3에서 받기</b><span>못 받으면 이미지 안의 모델로 계속 동작</span></div></div>
+      <div><div class="n">3</div><div><b>다시 학습 → S3에 올리기만</b><span><code>update_model.sh</code> 약 1분 (이미지 빌드 2~3분 없이)</span></div></div>
+      <div><div class="n">4</div><div><b>화면에서 확인</b><span>예측 아래 "모델: s3://... · 학습 시각"</span></div></div>
+    </div>
+    <pre class="code" style="font-size:14px"><span class="c"># labs 폴더에서: 일부러 덜 배운 모델로 바꿔 보기</span>
+MAX_ITER=50 bash day4/lambda/update_model.sh
+<span class="c">  → 4월 MAE 5.60 → 7.03 kW</span>
+<span class="c">  → 4/9 14시 예측 121.8 → 117.3 kW</span>
+
+<span class="c"># 원래대로</span>
+bash day4/lambda/update_model.sh
+
+<span class="c"># app.py: 모델 읽기</span>
+s3.download_file(bucket, <span class="k">"models/model.joblib"</span>, ...)</pre>
+  </div>
+  <div class="punch" style="margin-top:20px; font-size:18px"><strong>코드는 이미지에, 모델·파일은 S3에.</strong> 자주 바뀌는 것을 따로 두면 배포가 빨라집니다.</div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
   <h2>Kiro Powers(MCP): Kiro가 AWS를 직접 다루게</h2>
   <div class="cols3" style="margin-top:34px">
     <div><h3>aws-knowledge</h3><p>AWS 공식 문서를 찾아 답합니다. "Lambda 함수 URL을 만드는 법"을 물어보세요.</p></div>

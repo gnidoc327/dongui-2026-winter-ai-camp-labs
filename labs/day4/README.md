@@ -31,7 +31,7 @@ React나 FastAPI를 배우는 시간이 아닙니다. **이미 돌아가는 서�
  ③ 데이터·모델 계층
        PostgreSQL  ── 로컬: docker compose  /  배포: Neon
        예측 모델   ── Docker 이미지 → AWS Lambda (로컬: Floci)
-       파일 보관   ── S3 (로컬: Floci)
+       모델 파일   ── S3 (로컬: Floci). Lambda가 켜질 때 S3에서 받아 씀
 ```
 
 | 계층 | 로컬(내 노트북) | 배포(인터넷) | 무료 여부 |
@@ -48,7 +48,7 @@ React나 FastAPI를 배우는 시간이 아닙니다. **이미 돌아가는 서�
 | 화면·API 호스팅 | Vercel | Next.js를 Docker로 직접 실행 | Amplify Hosting, Lambda + API Gateway |
 | DB (PostgreSQL) | Vercel DB (Neon 제공) | PostgreSQL 직접 설치, Neon·Supabase (오픈소스) | RDS for PostgreSQL, Aurora Serverless v2 |
 | 예측 모델 서버 | Lambda (Docker 이미지) | Docker 컨테이너 직접 실행 | Lambda, ECS·Fargate |
-| 파일 저장 | S3 (로컬은 Floci) | Floci (로컬 AWS 에뮬레이터) | S3 |
+| 파일 저장 (모델 파일) | S3 (로컬은 Floci) | Floci (로컬 AWS 에뮬레이터), MinIO 대체품 | S3 |
 
 Neon은 쓰지 않을 때 자동으로 멈추고 요청이 오면 켜지는 **서버리스 PostgreSQL**입니다(Apache-2.0 오픈소스). Vercel 화면에서 만들면 Vercel 계정만으로 쓸 수 있습니다. AWS에서 가장 비슷한 것은 Aurora Serverless v2입니다.
 
@@ -79,7 +79,26 @@ npm run dev                                 # http://localhost:3000
 |---|---|
 | 공장 전체 전력 | 그래프와 설비별 표가 나옴 (역률 80% 미만은 주황색) |
 | 사용량 예측 | "예측하기" → 예측 kW 와 실제 kW (2025-04-09 14시: 예측 121.8, 실제 126.8) |
+| 예측 아래 "모델:" 줄 | `s3://power-models/models/` (S3에서 모델을 받음) |
 | 에너지 도우미 | "지난주 전기를 가장 많이 쓴 설비는?" → 표와 같은 답 |
+
+### 1-1. 모델만 바꾸기: S3 연동 (약 1분)
+
+예측 모델 파일(`model.joblib`)은 Docker 이미지 안에도 있지만, 배포 스크립트가 **S3에도 올려 두고** Lambda는 켜질 때 S3에서 받아 씁니다.
+그래서 모델을 다시 학습했을 때 **이미지를 새로 만들지 않고 S3에 올리기만 하면** 예측 서버가 바뀝니다.
+
+```bash
+cd ~/dongui-2026-winter-ai-camp-labs/labs
+MAX_ITER=50 bash day4/lambda/update_model.sh    # 일부러 덜 배운 모델 → 4월 오차 5.60 → 약 7.03kW
+bash day4/lambda/update_model.sh                # 원래 설정으로 되돌리기
+```
+
+화면에서 "예측하기"를 다시 누르면 예측값과 "모델: ... 학습 시각"이 바뀝니다(2025-04-09 14시: 121.8 → 117.3kW).
+
+| 무엇을 | 어디에 | 바꿀 때 |
+|---|---|---|
+| 예측 코드(`app.py`), 패키지 | Docker 이미지 → ECR | `deploy_floci.sh` (이미지 다시 만들기, 처음 2~3분) |
+| 모델 파일(`model.joblib`) | S3 `power-models/models/` | `update_model.sh` (약 1분) |
 
 ## 2. 인터넷에 배포하기
 
@@ -127,7 +146,8 @@ cd ~/dongui-2026-winter-ai-camp-labs/labs
 REGION=ap-northeast-2 bash day4/lambda/deploy_aws.sh     # 마지막에 나오는 PREDICT_URL 복사
 ```
 
-- 과정용 AWS 계정에 ECR·Lambda·IAM 권한이 있어야 합니다. 권한이 없으면 강사 시연으로 대신합니다.
+- 모델 파일은 `power-predict-models-<계정번호>-<리전>` 버킷에 올라가고, Lambda에는 그 버킷의 `models/`만 읽는 권한을 줍니다. 모델만 바꿀 때는 `TARGET=aws REGION=ap-northeast-2 bash day4/lambda/update_model.sh`.
+- 과정용 AWS 계정에 ECR·Lambda·IAM·S3 권한이 있어야 합니다. 권한이 없으면 강사 시연으로 대신합니다.
 - Kiro Powers(MCP)를 연결했다면 Kiro에게 "power-predict Lambda 함수의 상태와 함수 URL 을 알려 줘"처럼 물어볼 수 있습니다.
 
 ### 2-5. 환경변수 넣고 다시 배포
@@ -165,6 +185,8 @@ Vercel 프로젝트 Settings → Environment Variables 에 넣고 **Redeploy**.
 
 Specs를 처음 써 본다면 [`specs-example/`](specs-example/)의 예시(드롭다운 추가)를 Kiro 프로젝트의 `.kiro/specs/` 에 복사해 보고 시작하세요.
 
+끝나면 [`../day5/mini_share.md`](../day5/mini_share.md)의 틀을 채워 슬랙에 올립니다. 내일(5일차) 1교시에 한 사람씩 3분 동안 보여 줍니다.
+
 ## 문제 해결
 
 | 증상 | 해결 |
@@ -175,5 +197,7 @@ Specs를 처음 써 본다면 [`specs-example/`](specs-example/)의 예시(드�
 | 챗봇 "API_KEY 가 없습니다" | `.env.local` 에 키 넣기, 또는 `LLM_PROVIDER=ollama` (로컬만) |
 | `docker compose up -d`에서 `port is already allocated` | 3일차 것이 켜져 있습니다. `cd ../day3 && docker compose down` 후 다시 |
 | `git push`에서 아이디·비밀번호를 물음 | `gh auth login`을 먼저 하고 다시 (GitHub 비밀번호로는 push가 안 됩니다) |
+| 예측 아래 "모델: image" | Lambda가 S3에서 모델을 못 받아 이미지 안의 모델을 쓰는 중(예측은 됨). `bash day4/lambda/deploy_floci.sh` 다시 |
+| 다시 배포했는데 예전 코드로 돎 | 배포 스크립트가 매번 새 이미지 태그를 쓰는지 확인 (`... :20261212-...`) |
 | `docker push` 실패 (HTTPS 오류) | Floci 를 이 폴더의 docker-compose 로 띄웠는지 확인 (`FLOCI_SERVICES_ECR_URI_STYLE=path` 필요) |
 

@@ -1,7 +1,7 @@
 """에이전트 = LLM + 도구 + 반복.  3일차 멀티에이전트·증류 실습에서 함께 씁니다.
 
     from common.agents import make_specialists, Orchestrator
-    experts = make_specialists()                 # 사용량 분석가, 설비 진단가, 문서 담당
+    experts = make_specialists()                 # 사용량 분석가(예측 포함), 설비 진단가(이상탐지), 문서 담당(검색)
     boss = Orchestrator(experts)
     boss.route("3월 12일에 분쇄기(1)이 이상했어?")   # 누구에게 보낼지 (JSON)
     boss.ask("3월 12일에 분쇄기(1)이 이상했어?")     # 전문가들에게 시키고 합친 리포트
@@ -84,6 +84,24 @@ def get_cost_by_load_type(day: str) -> dict:
     """그날 요금을 경부하·중간부하·최대부하로 나눈 값(원)."""
     d = _day(day)
     return {k: int(v) for k, v in d.groupby("load_type").cost_krw.sum().items()}
+
+
+def forecast_usage(day: str, equipment: str = "") -> dict:
+    """그날 하루 사용량(kWh)을 예측. 그날 이전 4주의 같은 요일·시각 평균으로 계산하고(미래 데이터는 쓰지 않음), 실제값이 있으면 오차도 준다. equipment를 비우면 공장 전체."""
+    h = _hourly()
+    t = pd.Timestamp(day)
+    if equipment:
+        _check_equipment(equipment)
+        h = h[h.equipment == equipment]
+    past = h[(h.ts < t) & (h.ts >= t - pd.Timedelta(days=28)) & (h.dow == t.day_of_week)]
+    if past.date.nunique() < 2:
+        raise ValueError(f"{day} 이전 4주 데이터가 부족합니다. {DATE_HINT}")
+    pred = past.groupby(["date", "hour"]).energy_kwh.sum().groupby("hour").mean().sum()
+    actual = h[h.date == day].energy_kwh.sum()
+    out = {"예측_kwh": round(float(pred), 1), "방법": f"이전 {past.date.nunique()}주 같은 요일 평균"}
+    if actual > 0:
+        out.update(실제_kwh=round(float(actual), 1), 오차_퍼센트=round(float(pred / actual - 1) * 100, 1))
+    return out
 
 
 # ───────────────────────── 도구: 설비 진단가 ─────────────────────────
@@ -188,8 +206,9 @@ class Agent:
 
 def make_specialists(provider: str | None = None) -> dict[str, Agent]:
     return {
-        "사용량 분석가": Agent("사용량 분석가", "공장 전력 사용량, 전기요금, 탄소배출을 숫자로 분석합니다.",
-                          {f.__name__: f for f in (get_usage, get_top_equipment, compare_last_week, get_cost_by_load_type)},
+        "사용량 분석가": Agent("사용량 분석가", "공장 전력 사용량, 전기요금, 탄소배출을 숫자로 분석하고, 하루 사용량을 예측합니다.",
+                          {f.__name__: f for f in (get_usage, get_top_equipment, compare_last_week, get_cost_by_load_type,
+                                                    forecast_usage)},
                           provider),
         "설비 진단가": Agent("설비 진단가", "설비가 평소와 다르게 움직였는지(이상, 역률 저하, 마모 추세) 진단합니다.",
                          {f.__name__: f for f in (find_anomalies, get_power_factor, get_trend)}, provider),
@@ -199,7 +218,7 @@ def make_specialists(provider: str | None = None) -> dict[str, Agent]:
 
 
 EXPERT_GUIDE = {
-    "사용량 분석가": "사용량(kWh), 요금, 탄소, 설비별 순위, 지난주 대비 증감",
+    "사용량 분석가": "사용량(kWh), 요금, 탄소, 설비별 순위, 지난주 대비 증감, 사용량 예측",
     "설비 진단가": "이상 징후, 고장, 역률 저하, 마모 추세, 평소와 다른 움직임",
     "문서 담당": "규정·매뉴얼·지침 내용, 단가, 점검·조치 방법, '어떻게 해야 하나'",
 }

@@ -2,7 +2,10 @@
 // 화면 계층: 예측 모델(AWS Lambda) 호출 결과 (/api/predict 사용)
 import { useState } from "react";
 
-type Result = { prediction_kw?: number; actual_kw?: number | null; features?: Record<string, number>; error?: string };
+type ModelInfo = { test_mae_kw?: number; source?: string; trained_at?: string };
+type Result = {
+  prediction_kw?: number; actual_kw?: number | null; features?: Record<string, number>; model?: ModelInfo; error?: string;
+};
 
 export default function PredictPanel() {
   const [ts, setTs] = useState("2025-04-09T14:00");
@@ -30,6 +33,12 @@ export default function PredictPanel() {
         </p>
       )}
       {result?.features && <p className="muted">입력: {JSON.stringify(result.features)}</p>}
+      {result?.model && (
+        <p className="muted">
+          모델: {result.model.source ?? "image"} · 4월 오차(MAE) {result.model.test_mae_kw} kW
+          {result.model.trained_at && <> · 학습 {result.model.trained_at}</>}
+        </p>
+      )}
     </section>
   );
 }

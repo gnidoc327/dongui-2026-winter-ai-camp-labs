@@ -48,6 +48,7 @@ uv run jupyter lab
 | 2-4 | 평균 오차(MAE): 평균값 41.85 / 지난주 같은 시각 6.18 / 트리 5.40kW |
 | 2-5 | IsolationForest가 고장 정지·역률 저하를 잡고, 순간 과부하는 1시간 데이터로는 못 잡음 |
 | 3-1 | 신경망 MAE 약 5.3, 트리와 평균 내면 약 5.1kW |
+| 3-2 | 그래프 검색 맞힌 개수: A(로컬 LLM 설명문) 1/5, B(코드가 계산한 특징) 5/5 |
 | 3-3 | RAG 없이는 없는 날짜를 지어내고, RAG로는 "86% → 68%, 진상 콘덴서 이상"과 근거 번호 |
 | 3-6 | 스승과 같은 판단: 학습 전 45% → 임베딩 제자 약 83%, 판단 시간 0.5초 → 0.02초 |
 | 5-2 | 3월 개당 전기원가: 브래킷 37.7 / 커버 48.9 / 하우징 62.5원 |
@@ -68,13 +69,14 @@ LLM 답 문장은 실행할 때마다, 그리고 모델(Gemini·Upstage·Ollama)
 | | `day2/2_05_anomaly` | 이상탐지(z-점수, IsolationForest), 정답표로 채점 |
 | | `day2/2_06_llm_report` | JSON으로 답 받기, 도구 호출, 일일 리포트 |
 | 3일차 | `day3/3_01_deep_learning` | 신경망으로 예측, 트리 모델과 비교 |
-| | `day3/3_02_embedding` | 임베딩(bge-m3), 벡터 DB(PostgreSQL+pgvector), S3 |
+| | `day3/3_02_embedding` | 임베딩(bge-m3), 벡터 DB(PostgreSQL+pgvector), S3, **그래프 이미지 임베딩**(그림을 말로 찾기) |
 | | `day3/3_03_rag` | RAG: 문서를 찾아 근거와 함께 답하기 |
-| | `day3/3_04_multi_agent` | 에이전트 = LLM + 도구 + 반복, 전문가 세 명 |
+| | `day3/3_04_multi_agent` | 에이전트 = LLM + 도구(예측·이상탐지·검색) + 반복, 전문가 세 명 |
 | | `day3/3_05_multi_agent_team` | 지휘자와 전문가 팀, 채팅 화면 |
 | | `day3/3_06_distill` | 증류: 큰 모델의 판단을 작은 모델에게 |
-| 4일차 | `day4/` | 서비스 템플릿(화면·API, DB, 예측 모델) 배포 — [`day4/README.md`](day4/README.md) |
-| 5일차 | `day5/5_02_mes_erp` | 전력 × 생산(MES) → 제품 원가(ERP) |
+| 4일차 | `day4/` | 서비스 템플릿(화면·API, DB, 예측 모델, S3) 배포, Kiro Specs 예시 — [`day4/README.md`](day4/README.md) |
+| 5일차 | `day5/mini_share.md` | 1교시 미니 프로젝트 공유 발표 틀 (4일차 끝에 채워 슬랙에) |
+| | `day5/5_02_mes_erp` | 전력 × 생산(MES) → 제품 원가(ERP) |
 | | `examples/` | 예제 프로젝트 6개 — [`examples/README.md`](examples/README.md) |
 
 3일차 전에는 `day3` 폴더에서 `docker compose up -d`를 실행해 둡니다(PostgreSQL, 로컬 AWS).
