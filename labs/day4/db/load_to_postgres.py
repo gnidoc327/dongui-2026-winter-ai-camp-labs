@@ -35,7 +35,13 @@ def main() -> None:
     h = load_power("1h")[COLS]
     h = h.astype(object).where(pd.notna(h), None)  # NaN(센서 끊김) → NULL
     print(f"DB: {URL.split('@')[-1]}  /  {len(h):,}행 넣는 중...")
-    with psycopg.connect(URL) as conn, conn.cursor() as cur:
+    try:
+        conn = psycopg.connect(URL, connect_timeout=10)
+    except psycopg.OperationalError as e:
+        where = "Neon 주소를 끝까지 정확히 복사했는지" if "localhost" not in URL else \
+                "labs 폴더에서 (cd day4 && docker compose up -d --wait) 로 postgres 가 켜져(healthy) 있는지"
+        sys.exit(f"❌ DB에 연결하지 못했습니다: {str(e).strip().splitlines()[0][:150]}\n→ {where} 확인 후 다시")
+    with conn, conn.cursor() as cur:
         cur.execute((HERE / "schema.sql").read_text(encoding="utf-8"))
         cur.execute("TRUNCATE power_hourly, equipment")
         with cur.copy("COPY equipment (equipment_id, equipment, kind, description) FROM STDIN") as cp:

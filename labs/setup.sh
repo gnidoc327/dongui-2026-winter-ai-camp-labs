@@ -69,7 +69,16 @@ step "1/7" "컴퓨터 확인"
 case "$(uname -s)" in
   Darwin)
     OS=mac
-    ok "macOS $(sw_vers -productVersion 2>/dev/null) ($(uname -m))"
+    MAC_VER=$(sw_vers -productVersion 2>/dev/null || echo 0)
+    # 실습 패키지(torch)와 Ollama 앱은 Apple 칩 + macOS 14 이상용만 나온다. 그대로 가면 4/7에서 엉뚱한 "인터넷" 오류로 멈춤
+    if [ "$(uname -m)" = "x86_64" ] && [ "$(sysctl -n sysctl.proc_translated 2>/dev/null || echo 0)" != "1" ]; then
+      die "Intel 칩 맥입니다 (macOS ${MAC_VER}). 실습 패키지(torch)가 Intel 맥용으로 나오지 않아 설치할 수 없습니다." \
+          "강사에게 알려 주세요 (다른 실습 방법을 안내합니다)."
+    elif [ "${MAC_VER%%.*}" -lt 14 ] 2>/dev/null; then
+      die "macOS ${MAC_VER} 입니다. 실습 패키지와 Ollama는 macOS 14(Sonoma) 이상이 필요합니다." \
+          "시스템 설정 → 일반 → 소프트웨어 업데이트로 올린 뒤 bash setup.sh 를 다시 실행하세요. 안 되면 강사에게."
+    fi
+    ok "macOS ${MAC_VER} ($(uname -m))"
     ;;
   Linux)
     if grep -qi microsoft /proc/version 2>/dev/null; then

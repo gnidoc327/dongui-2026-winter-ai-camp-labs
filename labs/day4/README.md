@@ -59,7 +59,7 @@ Neon은 쓰지 않을 때 자동으로 멈추고 요청이 오면 켜지는 **�
 ```bash
 cd ~/dongui-2026-winter-ai-camp-labs/labs
 (cd day3 && docker compose down)            # 3일차 것을 끄기 (Floci 포트 4566이 겹침)
-(cd day4 && docker compose up -d)           # PostgreSQL + Floci 실행
+(cd day4 && docker compose up -d --wait)    # PostgreSQL + Floci 실행 (준비될 때까지 기다림)
 uv run python day4/db/load_to_postgres.py   # DB에 넣기 (약 4초)
 bash day4/lambda/deploy_floci.sh            # 예측 모델 Lambda 배포 (처음 2~3분, 다음부터 약 13초)
 uv run python day4/lambda/check_aws.py      # 예측 서버 검사 → 전부 ✅ 면 마지막 PREDICT_URL=... 줄을 복사
@@ -156,7 +156,7 @@ TARGET=aws uv run python day4/lambda/check_aws.py
 ```
 
 ```
-✅ 1 로그인 — 계정 1234… · s07
+✅ 1 로그인 — 계정 1234… · (내 로그인 이름)
 ✅ 2 Lambda 함수 — 상태 Active/Successful · arm64 · 메모리 1024MB · 제한 30초
 ✅ 3 이미지 — power-predict:course-arm64
 ✅ 4 S3 모델 파일 — s3://power-predict-models-…/models/s07/
@@ -293,7 +293,7 @@ npm run check -- https://my-energy-service.vercel.app --llm    # LLM 까지
 | 바꾸고 싶은 것 | Kiro에게 |
 |---|---|
 | 그래프 | "공장 전체 대신 설비를 골라 볼 수 있게 드롭다운을 추가해 줘" |
-| 새 API | "/api/cost 를 만들어 시간대별 요금(경부하·중간·최대부하)을 계산해 줘. 단가는 labs/common/tariff.py 와 같게" |
+| 새 API | "/api/cost 를 만들어 시간대별 요금(경부하·중간·최대부하)을 계산해 줘. 단가는 ~/dongui-2026-winter-ai-camp-labs/labs/common/tariff.py 와 같게" |
 | 예측 | "예측 화면에서 하루 24시간을 한 번에 예측해 그래프로 보여 줘" |
 | 챗봇 | "챗봇이 역률이 낮은 설비를 물으면 표의 숫자로 답하게 instructions 를 고쳐 줘" |
 | 디자인 | "카드 색과 글자 크기를 공장 관제 화면처럼 바꿔 줘" |
@@ -314,7 +314,7 @@ Specs를 처음 써 본다면 [`specs-example/`](specs-example/)의 예시(드�
 | 어디가 안 되는지 모르겠음 | 서비스는 `npm run check` 또는 `/check`, 예측 서버는 `check_aws.py`. **처음 나온 ❌부터** 고치기 |
 | `deploy_aws.sh` 가 "내 이름이 없습니다" | `STUDENT=s07 bash day4/lambda/deploy_aws.sh` (강사가 정해 준 이름) |
 | 챗봇 "API_KEY 가 없습니다" | `.env.local` 에 키 넣기, 또는 `LLM_PROVIDER=ollama` (로컬만) |
-| `docker compose up -d`에서 `port is already allocated` | 3일차 것이 켜져 있습니다. labs 폴더에서 `(cd day3 && docker compose down)` 후 다시 |
+| `docker compose up -d`에서 `port is already allocated` | 3일차 것이 켜져 있습니다. labs 폴더에서 `(cd day3 && docker compose down)` 후 다시. 그래도 `5432`가 겹치면 내 노트북에 설치된 Postgres를 끄기(macOS `brew services stop postgresql`) |
 | `git push`에서 아이디·비밀번호를 물음 | `gh auth login`을 먼저 하고 다시 (GitHub 비밀번호로는 push가 안 됩니다) |
 | 예측 아래 "모델: image" | Lambda가 S3에서 모델을 못 받아 이미지 안의 모델을 쓰는 중(예측은 됨). Floci는 `bash day4/lambda/deploy_floci.sh`, AWS는 `TARGET=aws uv run python day4/lambda/check_aws.py`의 4·5번 확인 후 `bash day4/lambda/deploy_aws.sh` |
 | 다시 배포했는데 예전 코드로 돎 | 배포 스크립트가 매번 새 이미지 태그를 쓰는지 확인 (`... :20261212-...`) |

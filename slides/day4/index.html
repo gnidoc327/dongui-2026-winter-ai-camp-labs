@@ -445,7 +445,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--eosin); outline
       <tr><td>화면·API 호스팅</td><td>Vercel</td><td>Next.js를 Docker로 직접 실행</td><td>Amplify Hosting, Lambda + API Gateway</td></tr>
       <tr><td>DB (PostgreSQL)</td><td>Vercel DB (Neon 제공)</td><td>PostgreSQL 직접 설치, Neon·Supabase(둘 다 오픈소스)</td><td>RDS for PostgreSQL, Aurora Serverless v2</td></tr>
       <tr><td>예측 모델 서버</td><td>Lambda (Docker 이미지)</td><td>Docker 컨테이너 직접 실행</td><td>Lambda, ECS·Fargate</td></tr>
-      <tr><td>파일 저장</td><td>S3 (로컬은 Floci)</td><td>Floci (로컬 AWS 에뮬레이터)</td><td>S3</td></tr>
+      <tr><td>파일 저장</td><td>S3 (로컬은 Floci)</td><td>MinIO 같은 S3 호환 저장소 (연습은 Floci)</td><td>S3</td></tr>
     </tbody>
   </table>
   <p class="mini" style="margin-top:14px">Neon: 쓰지 않을 때 자동으로 멈추고 요청이 오면 켜지는 <b>서버리스 PostgreSQL</b>(Apache-2.0 오픈소스). AWS에서 가장 비슷한 것은 Aurora Serverless v2, 가장 흔한 것은 RDS for PostgreSQL입니다.</p>
@@ -502,7 +502,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--eosin); outline
     </div>
     <pre class="code" style="font-size:14px"><span class="c"># labs 폴더에서</span>
 (cd day3 &amp;&amp; docker compose down)
-(cd day4 &amp;&amp; docker compose up -d)
+(cd day4 &amp;&amp; docker compose up -d --wait)
 uv run python day4/db/load_to_postgres.py
 bash day4/lambda/deploy_floci.sh
 uv run python day4/lambda/check_aws.py   <span class="c"># 예측 서버 검사</span>

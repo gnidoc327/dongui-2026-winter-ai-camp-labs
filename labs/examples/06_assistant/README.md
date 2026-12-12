@@ -19,9 +19,9 @@ LLM은 `labs/.env`의 `LLM_PROVIDER`(gemini 권장 | upstage | ollama)를 씁니
 
 ## 화면
 
-- 왼쪽: 채팅 (예시 질문 버튼 3개)
+- 왼쪽: 채팅 (예시 질문 버튼 4개)
 - 오른쪽: LLM이 부른 도구와 결과
-- 도구: `get_usage`, `get_top_equipment`, `compare_week`, `get_month_cost`
+- 도구: `get_usage`, `get_top_equipment`, `compare_week`, `get_month_cost`, `find_unusual_days`(날짜 없이 물으면 평소와 다른 날 찾기)
 
 ## 이렇게 키워 보세요
 
@@ -31,4 +31,4 @@ LLM은 `labs/.env`의 `LLM_PROVIDER`(gemini 권장 | upstage | ollama)를 씁니
 
 ## 데이터
 
-기본은 수업용 데이터입니다. 데이톤 실제 데이터를 받아 `labs/data/power_daton/`에 두면 화면의 **데이터** 선택지에 나타납니다(예제 5는 생산량이 수업용 데이터에만 있어 수업용 고정).
+기본은 수업용 데이터입니다. 이 예제는 화면에 데이터 선택 칸이 없습니다. 데이톤 실제 데이터(`labs/data/power_daton/`)로 바꾸려면 `POWER_SOURCE=daton uv run python examples/06_assistant/app.py`로 실행합니다.

@@ -69,7 +69,7 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/too
 
 | 컴퓨터 | 실행할 명령 |
 |---|---|
-| Windows (WSL) | `echo 'eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"' >> ~/.zshrc` |
+| Windows (WSL) | `sed -i '1i eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"' ~/.zshrc` (파일 **맨 앞**에 넣어야 5단계 autojump가 새 창에서도 동작) |
 | macOS (M1 이후, Apple 칩) | `echo 'eval "$(/opt/homebrew/bin/brew shellenv)"' >> ~/.zshrc` |
 | macOS (Intel 칩) | `echo 'eval "$(/usr/local/bin/brew shellenv)"' >> ~/.zshrc` |
 

@@ -3,7 +3,9 @@
 //   npm run check -- https://내-프로젝트.vercel.app   Vercel
 //   npm run check -- https://내-프로젝트.vercel.app --llm   LLM 까지
 const args = process.argv.slice(2);
-const base = (args.find((a) => a.startsWith("http")) ?? "http://localhost:3000").replace(/\/$/, "");
+// 주소는 https:// 없이 붙여도 되고(my-app.vercel.app), /check 같은 뒤쪽 경로가 붙어 있어도 된다
+const addr = args.find((a) => !a.startsWith("--"));
+const base = addr ? new URL(/^https?:\/\//.test(addr) ? addr : `https://${addr}`).origin : "http://localhost:3000";
 const llm = args.includes("--llm");
 const ICON = { ok: "✅", warn: "⚠️ ", fail: "❌", skip: "⏭️ " };
 
