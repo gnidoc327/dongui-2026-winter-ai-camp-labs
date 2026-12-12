@@ -1,0 +1,29 @@
+# OS·에디터
+.DS_Store
+Thumbs.db
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+
+# 비밀 값 (API 키) — 절대 커밋하지 않기
+.env
+.env.local
+
+# 데이터: 생성 데이터와 제공받은 데이터는 올리지 않음 (수업 문서·증류 자료만 포함)
+labs/data/*
+!labs/data/docs/
+!labs/data/distill/
+
+# 실습 중 생기는 파일
+labs/day*/*.png
+labs/day*/*.csv
+
+# 4일차 서비스
+node_modules/
+.next/
+labs/day4/lambda/model.joblib
+labs/day4/lambda/model_info.json

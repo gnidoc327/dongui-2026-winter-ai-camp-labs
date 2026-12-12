@@ -1,0 +1,48 @@
+"""수업용 전력 데이터(1시간 단위)를 PostgreSQL에 넣는다. 로컬(docker compose)과 Neon 모두 같은 명령.
+
+    # labs 폴더에서
+    uv run --with "psycopg[binary]" python day4/db/load_to_postgres.py
+    # Neon 등 다른 DB: DATABASE_URL 을 바꿔서
+    DATABASE_URL="postgresql://...neon.tech/...?sslmode=require" uv run --with "psycopg[binary]" python day4/db/load_to_postgres.py
+
+DATABASE_URL 이 없으면 로컬 기본값(docker compose 의 postgres)을 쓴다.
+같은 데이터를 다시 넣으면 기존 행을 지우고 새로 넣는다.
+"""
+import os
+import sys
+from pathlib import Path
+
+import pandas as pd
+import psycopg
+
+HERE = Path(__file__).resolve().parent
+LABS = HERE.parent.parent
+sys.path.insert(0, str(LABS))
+from common.data import load_equipment, load_power  # noqa: E402
+
+URL = os.environ.get("DATABASE_URL", "postgresql://app:app@localhost:5432/factory")
+COLS = ["equipment_id", "ts", "active_kw", "peak_kw", "energy_kwh", "power_factor",
+        "reactive_kvar", "voltage_v", "current_a"]
+
+
+def main() -> None:
+    eq = load_equipment()
+    h = load_power("1h")[COLS]
+    h = h.astype(object).where(pd.notna(h), None)  # NaN(센서 끊김) → NULL
+    print(f"DB: {URL.split('@')[-1]}  /  {len(h):,}행 넣는 중...")
+    with psycopg.connect(URL) as conn, conn.cursor() as cur:
+        cur.execute((HERE / "schema.sql").read_text(encoding="utf-8"))
+        cur.execute("TRUNCATE power_hourly, equipment")
+        with cur.copy("COPY equipment (equipment_id, equipment, kind, description) FROM STDIN") as cp:
+            for r in eq.itertuples(index=False):
+                cp.write_row(tuple(r))
+        with cur.copy(f"COPY power_hourly ({', '.join(COLS)}) FROM STDIN") as cp:
+            for r in h.itertuples(index=False):
+                cp.write_row(tuple(r))
+        cur.execute("SELECT count(*), min(ts), max(ts) FROM power_hourly")
+        n, a, b = cur.fetchone()
+    print(f"완료: {n:,}행 ({a} ~ {b})")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,34 @@
+# 4일차 로컬 개발용: PostgreSQL(배포 땐 Neon) + Floci(배포 땐 실제 AWS)
+#   docker compose up -d
+#   docker compose down        (데이터까지 지우려면 docker compose down -v)
+services:
+  postgres:
+    image: pgvector/pgvector:pg17   # PostgreSQL 17 + pgvector (3일차 RAG와 같은 DB)
+    container_name: day4-postgres
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: factory
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d factory"]
+      interval: 3s
+      retries: 20
+
+  floci:
+    image: floci/floci:latest        # 로컬 AWS 에뮬레이터 (S3, Lambda, ECR ...)
+    container_name: floci
+    user: root
+    ports:
+      - "4566:4566"
+    environment:
+      FLOCI_SERVICES_ECR_URI_STYLE: path   # Docker 29+ 에서 docker push 가 되게 (localhost:4566/계정/리전/저장소)
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock   # Lambda 를 실제 컨테이너로 실행
+
+volumes:
+  pgdata:

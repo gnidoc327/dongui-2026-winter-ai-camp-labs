@@ -1,0 +1,37 @@
+[project]
+name = "dongui-winter-ai-labs"
+version = "0.1.0"
+description = "동의대 2026 동계 AI 교육 실습 환경"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "numpy",
+    "pandas",
+    "pyarrow",
+    "matplotlib",
+    "scikit-learn",
+    "streamlit",
+    "openai",
+    "pillow",
+    "torch",
+    "torchvision",
+    "ipykernel",
+    "jupyterlab>=4.6.7",
+    "koreanize-matplotlib>=0.1.1",
+    "gradio>=6.33.0",
+    "psycopg[binary]>=3.3.10",
+    "pgvector>=0.5.1",
+    "boto3>=1.44.23",
+]
+
+# Linux(WSL 포함)에서는 GPU용 torch(수 GB) 대신 CPU용을 받는다.
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+torchvision = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
+
+[tool.uv]
+package = false

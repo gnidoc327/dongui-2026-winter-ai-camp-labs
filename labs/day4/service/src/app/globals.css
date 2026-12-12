@@ -1,0 +1,28 @@
+/* 간단한 스타일. 색·크기는 Kiro에게 "더 보기 좋게 바꿔 줘"라고 시켜 보세요. */
+:root { --bg: #f6f7f9; --card: #fff; --ink: #1d232b; --muted: #6b7380; --accent: #1f4e79; --warn: #b54708; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+main { max-width: 1200px; margin: 0 auto; padding: 24px 16px; }
+h1 { margin: 0 0 4px; color: var(--accent); }
+h2 { font-size: 17px; margin: 0 0 12px; }
+.grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: 16px; margin-top: 16px; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+.card { background: var(--card); border-radius: 10px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 12px; }
+.muted { color: var(--muted); font-size: 13px; }
+.error { color: #b42318; }
+.warn { color: var(--warn); font-weight: 700; }
+.big { font-size: 20px; }
+.chart { width: 100%; height: 200px; color: var(--accent); background: #fafbfc; border-radius: 6px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 12px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid #eceef2; }
+input, button { font: inherit; padding: 6px 10px; border-radius: 6px; border: 1px solid #cfd4dc; }
+button { background: var(--accent); color: #fff; border: none; cursor: pointer; }
+button:disabled { opacity: .5; }
+.chat { display: flex; flex-direction: column; height: calc(100vh - 140px); }
+.messages { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.msg { padding: 8px 10px; border-radius: 8px; white-space: pre-wrap; font-size: 14px; }
+.msg.user { background: #e8eefb; align-self: flex-end; }
+.msg.ai { background: #f2f4f7; }
+.chat form { display: flex; gap: 8px; margin-top: 8px; }
+.chat form input { flex: 1; }

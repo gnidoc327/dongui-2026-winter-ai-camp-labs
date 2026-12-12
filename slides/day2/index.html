@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>2일차 · 시계열 분석과 LLM</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@300;500;700;800;900&family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 1280×720 slides, white tech-lecture look; one blue "era ribbon" is the recurring signature, everything else stays quiet.
+   Single light look on purpose (projector deck), so no dark tokens. */
+:root {
+  --paper: #FFFFFF;      /* slide glass, faint lavender */
+  --ink: #14171C;        /* body text */
+  --hema: #1F4ED8;       /* hematoxylin: structure, years, headings */
+  --eosin: #0E8A74;      /* eosin: the one emphasis color */
+  --eosin-pale: #E2F3EF;
+  --hema-pale: #EAF0FD;
+  --muted: #5D6573;
+  --rule: #E1E5EB;
+  --display: "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --code: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--body); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+body.scroll { overflow: auto; height: auto; padding-block: 16px; }
+
+.stage { position: fixed; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: center; }
+.slide {
+  position: absolute; inset: 0; display: none;
+  padding: 52px 88px 104px; box-sizing: border-box;
+  background: var(--paper);
+  flex-direction: column;
+}
+.slide.active { display: flex; }
+body.scroll .stage { position: static; transform: none !important; width: auto; height: auto; display: grid; gap: 16px; }
+body.scroll .slide { position: relative; display: flex; width: 1280px; height: 720px; box-shadow: 0 0 0 1px var(--rule); }
+
+/* type scale (1.25 ratio from 22px body) */
+h1, h2, h3 { font-family: var(--display); color: var(--hema); margin: 0; text-wrap: balance; word-break: keep-all; font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 52px; line-height: 1.15; }
+h3 { font-size: 27px; line-height: 1.3; }
+p, li { font-size: 22px; line-height: 1.6; margin: 0; }
+.lede { font-size: 26px; line-height: 1.55; color: var(--muted); max-width: 30em; }
+.small { font-size: 17px; color: var(--muted); line-height: 1.5; }
+strong { font-weight: 700; color: var(--ink); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* footer: deck name, era ribbon (Part 1 only), page */
+.foot {
+  position: absolute; left: 88px; right: 88px; bottom: 22px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px;
+  font-size: 15px; color: var(--muted);
+}
+.foot .pg { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* the signature: era ribbon, stain deepening from eosin to hematoxylin */
+.ribbon { display: flex; gap: 3px; }
+.ribbon span { padding: 4px 12px; font-size: 14px; color: var(--ink); background: var(--hema-pale); opacity: .5; }
+.ribbon span:nth-child(2) { background: #C7D6F7; }
+.ribbon span:nth-child(3) { background: #8EA8EC; }
+.ribbon span:nth-child(4) { background: var(--hema); color: var(--paper); }
+.ribbon span.on { opacity: 1; font-weight: 700; }
+
+/* cover */
+.cover { justify-content: space-between; }
+.cover .who { font-size: 18px; color: var(--muted); }
+.cover .date { font-family: var(--display); font-weight: 300; font-size: 150px; line-height: .95; color: var(--hema); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.cover .date b { font-weight: 900; }
+.cover .datecap { font-size: 18px; color: var(--muted); margin-top: 10px; }
+.cover h1 { font-size: 60px; line-height: 1.2; margin-top: 36px; color: var(--ink); font-weight: 900; }
+.cover .sub { font-size: 24px; color: var(--muted); margin-top: 14px; }
+.cover .bigribbon { display: flex; height: 18px; margin-top: 8px; }
+.cover .bigribbon i { flex: 1; }
+
+/* agenda / sequence */
+.seq { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 48px; }
+.seq > div { padding: 28px 26px 30px; min-height: 300px; display: flex; flex-direction: column; gap: 14px; }
+.seq .yr { font-family: var(--display); font-size: 20px; font-variant-numeric: tabular-nums; }
+.seq .k { font-family: var(--display); font-size: 40px; font-weight: 900; line-height: 1.1; }
+.seq .k small { display: block; font-size: 20px; font-weight: 500; margin-top: 6px; }
+.seq p { font-size: 19px; line-height: 1.55; }
+.seq > div:nth-child(1) { background: var(--hema-pale); }
+.seq > div:nth-child(2) { background: #C7D6F7; }
+.seq > div:nth-child(3) { background: #8EA8EC; }
+.seq > div:nth-child(4) { background: var(--hema); color: var(--paper); }
+.seq > div:nth-child(4) .k, .seq > div:nth-child(4) p { color: var(--paper); }
+
+/* year slides */
+.year { display: grid; grid-template-columns: 360px 1fr; gap: 64px; flex: 1; align-items: start; padding-top: 12px; }
+.year .big { font-family: var(--display); font-weight: 900; font-size: 160px; line-height: .9; color: var(--hema); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.year .kw { font-family: var(--display); font-size: 30px; font-weight: 500; margin-top: 22px; line-height: 1.35; color: var(--ink); }
+.events { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; align-content: start; }
+.events li { display: grid; grid-template-columns: 210px 1fr; gap: 24px; padding: 15px 0; border-top: 1px solid var(--rule); font-size: 20px; line-height: 1.5; }
+.events li:last-child { border-bottom: 1px solid var(--rule); }
+.events b { font-weight: 700; color: var(--hema); }
+.events li.key b { color: var(--eosin); }
+
+/* stat moment (2022) */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; margin-top: 56px; }
+.stat .v { font-family: var(--display); font-weight: 900; font-size: 128px; line-height: 1; color: var(--hema); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+.stat .v small { font-size: 48px; font-weight: 500; margin-left: 6px; }
+.stat p { margin-top: 10px; color: var(--muted); }
+
+/* shifts / generic two-col */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 40px; flex: 1; }
+.cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 52px; }
+.cols3 h3 { margin-bottom: 14px; }
+.cols3 p { font-size: 20px; }
+.shift .from { font-size: 18px; color: var(--muted); text-decoration: line-through; text-decoration-color: var(--eosin); }
+.shift h3 { margin: 6px 0 14px; }
+
+ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; align-content: start; }
+ul.plain li { padding-left: 26px; position: relative; font-size: 21px; }
+ul.plain li::before { content: ""; position: absolute; left: 0; top: .62em; width: 10px; height: 10px; border-radius: 50%; background: var(--eosin); }
+ul.plain li span { display: block; font-size: 17px; color: var(--muted); line-height: 1.5; }
+
+.case { background: var(--hema); color: var(--paper); padding: 32px 36px; align-self: start; }
+.case h3 { color: var(--paper); font-size: 25px; }
+.case p { font-size: 19px; margin-top: 14px; color: var(--paper); }
+.case .v { font-family: var(--display); font-size: 84px; font-weight: 900; line-height: 1; margin-top: 20px; }
+.case .small { color: var(--hema-pale); margin-top: 16px; }
+
+/* divider + question */
+.divider { background: var(--paper); justify-content: center; box-shadow: inset 12px 0 0 var(--hema); }
+.divider .part { font-family: var(--display); font-size: 22px; color: var(--eosin); font-weight: 700; }
+.divider h2 { color: var(--hema); font-size: 60px; margin-top: 14px; }
+.divider blockquote { margin: 34px 0 0; padding: 18px 24px; border-left: 4px solid var(--eosin); background: var(--eosin-pale); color: var(--ink); font-size: 21px; line-height: 1.7; max-width: 46em; }
+.divider .foot { color: var(--muted); }
+
+/* split now / later */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 40px; flex: 1; }
+.split > div { padding: 30px 34px; }
+.split .now { background: var(--eosin-pale); }
+.split .later { background: var(--hema-pale); }
+.split h3 { font-size: 30px; margin-bottom: 18px; }
+.split ul.plain { gap: 12px; }
+.split ul.plain li { font-size: 19px; }
+
+/* table */
+.tbl { width: 100%; border-collapse: collapse; margin-top: 30px; font-size: 18px; }
+.tbl th { text-align: left; font-weight: 500; color: var(--muted); font-size: 15px; padding: 0 16px 10px 0; border-bottom: 2px solid var(--hema); }
+.tbl td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; line-height: 1.45; }
+.tbl td:first-child { color: var(--muted); width: 150px; }
+.tbl td:nth-child(2) { font-weight: 700; color: var(--hema); width: 330px; }
+.tbl tr.new td:nth-child(2) { color: var(--eosin); }
+.tbl tr.q td { background: var(--hema-pale); }
+.tbl tr.q td:first-child { padding-left: 0; box-shadow: -10px 0 0 var(--hema-pale); }
+
+ol.rank { list-style: none; padding: 0; margin: 0; counter-reset: r; display: grid; gap: 6px; }
+ol.rank li { counter-increment: r; display: grid; grid-template-columns: 48px 1fr; align-items: baseline; font-size: 21px; line-height: 1.45; }
+ol.rank li::before { content: counter(r); font-family: var(--display); font-weight: 900; font-size: 32px; color: var(--hema); }
+ol.rank li span { grid-column: 2; font-size: 17px; color: var(--muted); }
+ol.rank li.dim { opacity: .6; }
+ol.rank li.dim::before { content: "·"; }
+
+.closing { justify-content: center; }
+.closing p.q { font-family: var(--display); font-size: 46px; font-weight: 700; line-height: 1.45; color: var(--ink); max-width: 22em; text-wrap: balance; }
+.closing p.q b { color: var(--hema); font-weight: 900; }
+
+.refs { columns: 2; column-gap: 48px; margin-top: 28px; font-size: 15px; line-height: 1.5; padding: 0; list-style: none; }
+.refs li { font-size: 15px; break-inside: avoid; margin-bottom: 10px; color: var(--muted); }
+.refs a { color: var(--hema); text-decoration: none; }
+.refs a:hover, .refs a:focus-visible { text-decoration: underline; }
+
+/* speaker notes (N) */
+/* token economy: single-series magnitude bars, one hue */
+.bars { display: grid; gap: 22px; margin-top: 8px; }
+.bar { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 20px; }
+.bar .when { font-size: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar .track { display: flex; align-items: center; gap: 14px; }
+.bar .fill { height: 46px; background: var(--hema); border-radius: 0 4px 4px 0; }
+.bar .val { font-family: var(--display); font-weight: 700; font-size: 26px; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.eq { display: flex; align-items: center; gap: 22px; margin-top: 36px; font-family: var(--display); font-size: 24px; font-weight: 700; color: var(--ink); flex-wrap: wrap; }
+.eq { gap: 14px; }
+.eq span.op { color: var(--muted); font-weight: 300; }
+.eq .t { background: var(--hema-pale); padding: 12px 16px; }
+.eq .t.r { background: var(--eosin-pale); }
+.tips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; margin-top: 44px; }
+.tips h3 { font-size: 23px; margin-bottom: 10px; }
+.tips p { font-size: 18px; line-height: 1.55; }
+
+/* glossary */
+.gloss { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; margin-top: 26px; }
+.gloss > div { padding: 14px 0; border-top: 1px solid var(--rule); }
+.gloss dt { font-family: var(--display); font-weight: 700; font-size: 22px; color: var(--hema); }
+.gloss dt small { font-family: var(--body); font-weight: 400; font-size: 15px; color: var(--muted); margin-left: 8px; }
+.gloss dd { margin: 4px 0 0; font-size: 18px; line-height: 1.5; }
+
+/* feedback loop */
+.loop { display: grid; grid-template-columns: repeat(5, 1fr); gap: 34px; margin-top: 40px; position: relative; padding-bottom: 46px; }
+.loop > div:not(.back) { background: var(--hema-pale); padding: 18px 18px 20px; position: relative; }
+.loop > div:nth-child(-n+4)::after { content: ""; position: absolute; right: -26px; top: 50%; border: 9px solid transparent; border-left: 12px solid var(--hema); transform: translateY(-50%); }
+.loop .n { font-family: var(--display); font-weight: 900; font-size: 30px; color: var(--hema); line-height: 1; }
+.loop b { display: block; font-size: 20px; margin-top: 10px; }
+.loop span { display: block; font-size: 16px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+.loop .back { position: absolute; left: 10%; right: 10%; bottom: 0; height: 26px; border: 3px solid var(--eosin); border-top: 0; }
+.loop .back i { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); background: var(--paper); padding: 0 12px; font-style: normal; font-size: 16px; color: var(--eosin); font-weight: 700; }
+.loopx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 36px; }
+.loopx h3 { font-size: 22px; margin-bottom: 8px; }
+.loopx p { font-size: 17px; line-height: 1.55; }
+
+/* agenda */
+.agenda { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-top: 28px; }
+.agenda > div { background: var(--hema-pale); padding: 20px 24px 22px; display: flex; flex-direction: column; gap: 8px; }
+.agenda > div:last-child { background: var(--eosin-pale); }
+.agenda .n { font-family: var(--display); font-weight: 900; font-size: 34px; color: var(--hema); line-height: 1; }
+.agenda b { font-family: var(--display); font-size: 25px; font-weight: 700; color: var(--ink); }
+.agenda span { font-size: 16px; color: var(--muted); line-height: 1.45; }
+.divider .lede { color: var(--muted); margin-top: 24px; max-width: 44em; font-size: 23px; }
+
+/* compact table */
+.tbl.compact { font-size: 15.5px; margin-top: 22px; }
+.tbl.compact td { padding: 8px 14px 8px 0; }
+.tbl.compact td:first-child { width: auto; color: var(--hema); font-weight: 700; }
+.tbl.compact td:nth-child(2) { width: auto; font-weight: 400; color: var(--ink); }
+.tbl.wide td:first-child { width: 160px; }
+.tbl.wide td:nth-child(2) { width: 300px; font-weight: 700; color: var(--hema); }
+
+/* ReAct trace */
+.trace { background: var(--ink); color: var(--paper); padding: 22px 26px; display: grid; gap: 9px; align-self: start; }
+.trace .row { display: grid; grid-template-columns: 112px 1fr; gap: 14px; font-size: 16.5px; line-height: 1.45; }
+.trace .row b { font-family: var(--code); font-weight: 500; font-size: 14.5px; padding-top: 2px; }
+.trace .row.th b { color: #8EA8EC; }
+.trace .row.ac b { color: #FFB37A; }
+.trace .row.ob b { color: #9FD3C7; }
+.trace .row.fi b { color: var(--paper); }
+.trace code { font-family: var(--code); font-size: 15px; color: #FFD27A; }
+.trace .q { color: var(--hema-pale); font-size: 16.5px; padding-bottom: 6px; border-bottom: 1px solid #2C323C; }
+
+/* protocol diagram */
+.proto { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 26px; }
+.pbox h3 { margin-bottom: 16px; }
+.flow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0; height: 128px; border: 2px solid var(--rule); padding: 0 22px; }
+.flow .node { background: var(--hema); color: var(--paper); padding: 12px 16px; font-weight: 700; font-size: 17px; text-align: center; }
+.flow .node.alt { background: var(--hema-pale); color: var(--ink); }
+.flow .stack { display: grid; gap: 6px; }
+.flow .stack .node { padding: 6px 14px; font-size: 15px; }
+.flow .link { height: 3px; background: var(--eosin); position: relative; margin: 0 10px; }
+.flow .link span { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); color: var(--eosin); font-weight: 700; font-size: 17px; white-space: nowrap; }
+.pbox .events { margin-top: 14px; }
+.pbox .events li { grid-template-columns: 90px 1fr; font-size: 16.5px; padding: 9px 0; gap: 14px; }
+
+/* misc */
+.cols3.tight { margin-top: 30px; gap: 32px; }
+.cols3.tight h3 { font-size: 24px; margin-bottom: 10px; }
+.cols3.tight ul.plain { gap: 10px; }
+.cols3.tight ul.plain li { font-size: 17px; line-height: 1.5; }
+.cols3.tight ul.plain li span { font-size: 15px; }
+.punch { margin-top: 26px; padding: 16px 22px; background: var(--eosin-pale); font-size: 19px; line-height: 1.55; }
+.events.dated li { grid-template-columns: 120px 1fr; }
+.events.tight li { padding: 10px 0; font-size: 18px; }
+.bars.sm { gap: 14px; }
+.bars.sm .bar { grid-template-columns: 130px 1fr; }
+.bars.sm .fill { height: 34px; }
+.bars.sm .val { font-size: 21px; }
+.bars.sm .when { font-size: 16px; color: var(--ink); }
+.refs.three { columns: 3; column-gap: 32px; margin-top: 18px; }
+.refs.three li { font-size: 12.5px; margin-bottom: 7px; }
+.mini { font-size: 15px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+
+.meme { background: var(--ink); color: var(--paper); padding: 30px 32px; align-self: start; }
+.meme .who { font-size: 15px; color: var(--hema-pale); }
+.meme .ask { font-size: 19px; margin-top: 12px; color: var(--paper); line-height: 1.5; }
+.meme .ans { font-family: var(--display); font-size: 25px; line-height: 1.5; margin-top: 18px; padding-left: 18px; border-left: 4px solid var(--eosin); color: var(--paper); }
+.meme .after { font-size: 16px; color: var(--hema-pale); margin-top: 18px; line-height: 1.5; }
+.aws { margin-top: 22px; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: baseline; padding: 14px 20px; background: var(--hema-pale); border-left: 4px solid var(--hema); font-size: 17.5px; line-height: 1.55; }
+.aws b { font-family: var(--display); font-weight: 900; color: var(--hema); white-space: nowrap; }
+.aws.mac { background: var(--eosin-pale); border-left-color: var(--eosin); }
+.aws.mac b { color: var(--eosin); }
+.tbl.four td:first-child { width: 120px; }
+.tbl.four td:nth-child(2) { width: 230px; font-weight: 400; color: var(--ink); }
+.tbl.four td:nth-child(3) { width: 250px; font-weight: 700; color: var(--hema); }
+.code { align-self: start; background: var(--ink); color: var(--paper); padding: 18px 22px; font-family: var(--code); font-size: 13.5px; line-height: 1.6; white-space: pre; overflow-x: auto; margin: 0; }
+.code .c { color: #9FD3C7; }
+.code .k { color: #FFB37A; }
+.steps { display: grid; gap: 22px; align-content: start; }
+.steps > div { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; }
+.steps .n { font-family: var(--display); font-weight: 900; font-size: 30px; color: var(--hema); line-height: 1; }
+.steps b { display: block; font-size: 19px; }
+.steps span { display: block; font-size: 15.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+.src { flex-basis: 100%; order: -1; font-size: 12px; line-height: 1.45; color: var(--muted); padding-top: 6px; border-top: 1px solid var(--rule); }
+.src a { color: var(--hema); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 2px; }
+.src a:hover, .src a:focus-visible { text-decoration-color: currentColor; }
+.pipe { display: grid; grid-template-columns: 110px repeat(4, 1fr); gap: 26px; align-items: stretch; }
+.pipe + .pipe { margin-top: 18px; }
+.pipe .lab { font-family: var(--display); font-weight: 900; font-size: 22px; color: var(--hema); align-self: center; }
+.pipe > div:not(.lab) { background: var(--hema-pale); padding: 14px 16px; position: relative; font-size: 16px; line-height: 1.45; }
+.pipe > div:not(.lab) b { display: block; font-size: 17.5px; margin-bottom: 4px; }
+.pipe > div:not(.lab):not(:last-child)::after { content: ""; position: absolute; right: -19px; top: 50%; transform: translateY(-50%); border: 7px solid transparent; border-left: 10px solid var(--hema); }
+.pipe.alt > div:not(.lab) { background: var(--eosin-pale); }
+.pipe.alt .lab { color: var(--eosin); }
+.shots { display: flex; gap: 24px; align-items: flex-start; justify-content: center; margin-top: 16px; }
+.shots img { display: block; max-width: 100%; border-radius: 8px; box-shadow: 0 0 0 1px var(--rule); }
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.figs figure { margin: 0; }
+.figs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; }
+.figs figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+.notes { display: none; }
+#notepane {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  background: var(--ink); color: var(--paper);
+  padding: 14px max(24px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+  font-size: 16px; line-height: 1.6; max-height: 30vh; overflow: auto;
+}
+#help { position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); font-size: 12px; color: var(--muted); z-index: 4; }
+body.scroll #help { display: none; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--eosin); outline-offset: 2px; }
+/* 5 layers of AI engineering: each row wraps the one above it */
+.layers { display: grid; gap: 8px; margin-top: 18px; }
+.layers .ly { display: grid; grid-template-columns: 150px 100px 250px 1fr; gap: 14px; align-items: center; padding: 10px 16px; background: var(--hema-pale); border-left: 5px solid var(--hema); font-size: 15.5px; line-height: 1.45; }
+.layers .ly:nth-child(1) { margin-left: 168px; background: #F4F7FE; border-left-color: #9DB3EE; }
+.layers .ly:nth-child(2) { margin-left: 126px; background: #EEF3FD; border-left-color: #7C99E7; }
+.layers .ly:nth-child(3) { margin-left: 84px; border-left-color: #5A7FE1; }
+.layers .ly:nth-child(4) { margin-left: 42px; background: #E0E8FB; border-left-color: #3C66DC; }
+.layers .ly:nth-child(5) { background: #D5E0FA; }
+.layers .ly b { font-family: var(--display); font-weight: 900; font-size: 19px; color: var(--hema); }
+.layers .ly .yr { font-family: var(--code); font-size: 13.5px; color: var(--muted); }
+.layers .ly .q { font-weight: 700; }
+.layers .ly .ex { color: var(--muted); font-size: 14.5px; }
+/* next-token sampling bars */
+.probs { display: grid; gap: 7px; margin-top: 10px; }
+.probs .pr { display: grid; grid-template-columns: 78px 1fr 46px; gap: 10px; align-items: center; font-size: 15px; }
+.probs .bar { height: 18px; background: var(--hema); }
+.probs .pr.cut .bar { background: var(--rule); }
+.probs .pr.cut { color: var(--muted); }
+.probs .v { font-family: var(--code); font-size: 13px; color: var(--muted); }
+/* token chips */
+.toks { display: grid; grid-template-columns: 190px 1fr 64px; gap: 10px 16px; align-items: center; margin-top: 16px; }
+.toks .who { font-size: 15.5px; line-height: 1.35; }
+.toks .who b { display: block; font-family: var(--display); color: var(--hema); font-size: 17px; }
+.toks .row { display: flex; flex-wrap: wrap; gap: 4px; }
+.toks .t { padding: 4px 9px; background: var(--hema-pale); border: 1px solid #C9D6F7; font-size: 17px; line-height: 1.3; white-space: pre; }
+.toks .t.x { background: #F1F2F5; border-color: var(--rule); color: #A3AAB6; padding: 4px 5px; font-size: 13px; }
+.toks .t.g { background: var(--eosin-pale); border-color: #B5DED5; }
+.toks .row { align-items: flex-start; gap: 6px; }
+.toks .grp { display: inline-flex; flex-direction: column; align-items: stretch; gap: 3px; }
+.toks .grp b { font-weight: 400; padding: 3px 9px; background: var(--hema-pale); border: 1px solid #C9D6F7; font-size: 17px; line-height: 1.3; text-align: center; white-space: pre; }
+.toks .grp .bits { display: flex; gap: 2px; }
+.toks .grp .bits i { flex: 1; height: 6px; background: var(--hema); }
+.toks .grp.x b { background: #F1F2F5; border-color: #D5D9E0; color: #5D6573; }
+.toks .grp.x .bits i { background: #A3AAB6; }
+.toks .grp.g b { background: var(--eosin-pale); border-color: #B5DED5; }
+.toks .grp.g .bits i { background: var(--eosin); }
+.toks .legend { font-size: 14.5px; color: var(--muted); display: flex; align-items: center; gap: 12px; line-height: 1.4; }
+.toks .legend .grp b { font-size: 14px; padding: 1px 7px; }
+.toks .cnt { font-family: var(--display); font-weight: 900; font-size: 24px; color: var(--hema); text-align: right; }
+.toks .ids { grid-column: 2 / 4; font-family: var(--code); font-size: 15px; color: var(--muted); }
+.tbl.even td:nth-child(3) { font-weight: 400; color: var(--ink); }
+.tbl.even th:nth-child(n+2) { color: var(--hema); font-weight: 700; }
+/* qubit grids */
+.qrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: end; text-align: center; }
+.qg { display: inline-grid; gap: 3px; }
+.qg i { display: block; aspect-ratio: 1; background: var(--hema); border-radius: 50%; }
+.qrow .cap { margin-top: 10px; font-size: 15px; line-height: 1.4; color: var(--muted); }
+.qrow .cap b { display: block; font-family: var(--display); font-size: 22px; color: var(--eosin); }
+/* short video links */
+.vids { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; font-size: 15px; color: var(--muted); }
+.vids a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px; border: 1.5px solid var(--hema); color: var(--hema); text-decoration: none; font-weight: 700; font-size: 15px; background: var(--paper); }
+.vids a::before { content: "▶"; font-size: 12px; }
+.vids a small { font-weight: 400; color: var(--muted); font-size: 13.5px; }
+/* side-by-side video compare */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 16px; }
+.vs figure { margin: 0; }
+.vs .yt { display: block; position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+.vs .yt img, .vs .yt iframe { width: 100%; height: 100%; object-fit: cover; display: block; border: 0; }
+.vs a.yt::after { content: "▶"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%; background: rgba(20, 23, 28, .72); color: #fff; font-size: 24px; display: grid; place-items: center; padding-left: 4px; box-sizing: border-box; }
+.vs figcaption { font-size: 15.5px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+.vs figcaption b { color: var(--ink); font-size: 17px; }
+/* 한글 단어 중간에서 줄바꿈하지 않기 */
+.slide { word-break: keep-all; overflow-wrap: break-word; }
+.slide pre, .slide code, .slide .ids { word-break: normal; overflow-wrap: normal; }
+
+/* 인라인 코드, 목록 보조 */
+.slide code { font-family: var(--code); font-size: .88em; background: var(--hema-pale); padding: 1px 6px; color: var(--ink); font-weight: 500; }
+.slide pre.code code, .code code { background: none; padding: 0; }
+.events span { display: block; }
+.tbl.wide td:nth-child(3) { font-weight: 400; }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+
+<section class="slide cover">
+  <div class="who">동의대 동계 AI 교육 2일차 <span class="num">2026.12.29 (화)</span></div>
+  <div>
+    <div class="date"><b>2</b> / 5</div>
+    <div class="datecap">공장 전력 데이터로 하루</div>
+    <h1>공장 전력을 읽고, 예측하고,<br>LLM으로 보고하기</h1>
+    <div class="sub">센서 데이터, 전기요금, LLM 기초, 사용량 예측, 이상탐지, 리포트 자동화</div>
+  </div>
+  <div class="bigribbon" aria-hidden="true"><i style="background:var(--hema-pale)"></i><i style="background:#C7D6F7"></i><i style="background:#8EA8EC"></i><i style="background:var(--eosin)"></i></div>
+</section>
+
+<section class="slide">
+  <h2>오늘 6교시 순서</h2>
+  <div class="agenda">
+    <div><div class="n">10:00</div><b>센서 데이터 다루기</b><span>5초 → 1분 → 1시간, Kiro Steering</span></div>
+    <div><div class="n">11:00</div><b>전력 데이터 탐색</b><span>설비·시간대 패턴, 전기요금·탄소</span></div>
+    <div><div class="n">13:00</div><b>LLM 활용</b><span>프롬프트, 데이터 넣기, 그래프 읽히기</span></div>
+    <div><div class="n">14:00</div><b>사용량 예측</b><span>회귀, 시간순 분할, Kiro Hooks</span></div>
+    <div><div class="n">15:00</div><b>이상탐지</b><span>비지도 학습, 정답으로 채점</span></div>
+    <div><div class="n">16:00</div><b>LLM 리포트 자동화</b><span>JSON 출력, 도구 호출</span></div>
+  </div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>실습 데이터: 공장 설비 13대, 5개월</h2>
+  <table class="tbl wide" style="margin-top:22px; font-size:18px">
+    <thead><tr><th>항목</th><th>내용</th></tr></thead>
+    <tbody>
+      <tr><td>설비</td><td>프레스(PM-3), 성형기 4대, 분쇄기 2대, 조명, 분전반 3개, 건조기, 호이스트</td></tr>
+      <tr><td>기간·단위</td><td>2024.12.1 ~ 2025.4.30, 5초 단위 센서 → 1분·1시간으로 줄여 씀</td></tr>
+      <tr><td>값</td><td>유효전력(kW), 사용량(kWh), 역률(%), 무효전력, 전압, 전류</td></tr>
+      <tr><td>들어 있는 패턴</td><td>2교대·3교대, 주말·설 연휴, 추울수록 늘어나는 난방 부하</td></tr>
+      <tr><td>숨겨 둔 이상 (정답표 있음)</td><td>베어링 마모, 역률 저하, 순간 과부하, 센서 끊김, 전원 미차단 등 7종 18건</td></tr>
+    </tbody>
+  </table>
+  <p class="mini" style="margin-top:14px">실습 폴더에서 <code>uv run python tools/generate_power.py</code>로 20초 만에 만듭니다. 실제 수집 데이터는 같은 형식으로 프로젝트에서 씁니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide divider">
+  <div class="part">1교시</div>
+  <h2>센서 데이터 다루기</h2>
+  <p class="lede">센서는 5초마다 값을 보냅니다. 5개월이면 3,000만 줄. 목적에 맞게 묶어서 줄이는 것이 첫 단계입니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>시계열 데이터의 특징</h2>
+  <div class="cols3" style="margin-top:34px">
+    <div><h3>순서가 의미다</h3><p>어제가 오늘에 영향을 줍니다. 섞으면 정보가 사라집니다.</p></div>
+    <div><h3>주기가 있다</h3><p>하루(교대), 일주일(주말), 계절(난방). 예측의 가장 큰 단서입니다.</p></div>
+    <div><h3>빠진 값이 있다</h3><p>통신이 끊기면 값이 비어 있습니다. 그대로 두면 합계가 틀어집니다.</p></div>
+  </div>
+  <div class="punch">묶을수록 흐름은 잘 보이지만 <strong>짧게 튀는 값은 사라집니다.</strong> 요금은 1시간, 이상 순간은 1분, 설비 사이클은 5초 단위로 봅니다.</div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>Kiro Steering: 규칙을 한 번만 알려 주기</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1.1fr; gap:44px; margin-top:24px; flex:none">
+    <div class="steps" style="gap:18px">
+      <div><div class="n">1</div><div><b>규칙 파일 위치</b><span><code>.kiro/steering/*.md</code> (이 프로젝트), <code>~/.kiro/steering/</code> (내 모든 프로젝트)</span></div></div>
+      <div><div class="n">2</div><div><b>적용 방식</b><span><code>always</code> 항상 · <code>fileMatch</code> 특정 파일 작업 때 · <code>manual</code> #이름으로 부를 때</span></div></div>
+      <div><div class="n">3</div><div><b>기본 규칙은 이미 있음</b><span><code>labs/.kiro/steering/course.md</code>: 한국어, uv run, 데이터 위치, 원본은 LLM에 보내지 않기</span></div></div>
+    </div>
+    <pre class="code" style="font-size:14px"><span class="c"># .kiro/steering/plot-style.md 를 만들어 보기</span>
+---
+inclusion: fileMatch
+fileMatchPattern: <span class="k">"**/*.ipynb"</span>
+---
+<span class="c"># 그래프 규칙</span>
+- 크기는 figsize=(11, 3.5)
+- 제목에 설비 이름과 기간
+- 축 이름에 단위(kW, kWh, %)</pre>
+  </div>
+  <div class="punch" style="margin-top:20px; font-size:18px">규칙 파일 덕분에 <strong>짧게 시켜도 맞는 코드</strong>가 나오고, 같은 설명을 반복하지 않아 크레딧도 아낍니다.</div>
+  <footer class="foot"><div class="src">실습: labs/day2/2_01_sensor_data.ipynb (0번 절)</div><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide divider">
+  <div class="part">2교시</div>
+  <h2>전력 데이터 탐색과 전기요금</h2>
+  <p class="lede">언제, 어떤 설비가, 얼마나 쓰는지 보고, 그것을 돈과 탄소로 바꿉니다. 공장 전기요금은 시간대마다 단가가 다릅니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>같은 1kWh도 언제 쓰느냐에 따라 값이 다릅니다</h2>
+  <table class="tbl wide" style="margin-top:22px; font-size:19px">
+    <thead><tr><th>구분</th><th>겨울 (11~2월)</th><th>봄 (3~5월)</th><th>겨울 시간대</th></tr></thead>
+    <tbody>
+      <tr><td>경부하</td><td>123.0원</td><td>101.0원</td><td>22시 ~ 08시</td></tr>
+      <tr><td>중간부하</td><td>164.0원</td><td>127.0원</td><td>08~09, 12~16, 19~22시</td></tr>
+      <tr><td>최대부하</td><td>204.6원</td><td>156.0원</td><td>09~12, 16~19시</td></tr>
+    </tbody>
+  </table>
+  <p class="mini" style="margin-top:14px">⚠️ 수업용 예시 단가입니다(산업용(을) 고압A 선택Ⅱ 정리 자료 기준). 실제 청구서와 다를 수 있으며 <code>labs/common/tariff.py</code>에서 바꿉니다.</p>
+  <div class="punch" style="margin-top:18px; font-size:18px">비싼 시간대(최대부하)의 사용을 경부하로 옮기면 <strong>같은 생산량으로 요금을 줄일 수 있습니다.</strong></div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>실습에서 보는 것</h2>
+  <div class="cols3" style="margin-top:34px">
+    <div><h3>설비별 순위</h3><p>6호기·PM-3가 가장 많이 씁니다. 3교대 설비와 2교대 설비의 차이.</p></div>
+    <div><h3>요일 × 시간 히트맵</h3><p>설비마다 근무 형태가 그대로 보입니다. 조명, 분전반, 성형기를 비교해 보세요.</p></div>
+    <div><h3>월 요금·탄소</h3><p>수업용 단가로 월 640만~880만 원. 겨울 단가가 비싸 12~2월이 높습니다.</p></div>
+  </div>
+  <div class="punch">역률이 낮으면 요금에 할증이 붙습니다. <strong>3호기의 2월 역률</strong>을 눈여겨보세요. 5교시 이상탐지에서 다시 나옵니다.</div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide divider">
+  <div class="part">3교시</div>
+  <h2>LLM 활용</h2>
+  <p class="lede">LLM은 앞 글자들을 보고 다음 글자를 예측하는 모델입니다. 그래서 무엇을 주느냐(프롬프트, 데이터)에 따라 답이 크게 달라집니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>LLM이 답을 만드는 방식</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1fr; gap:56px; margin-top:26px; flex:none">
+    <div class="steps" style="gap:16px">
+      <div><div class="n">1</div><div><b>토큰으로 쪼갠다</b><span>글을 조각(토큰)으로 나눕니다. 한국어는 영어보다 토큰이 많이 듭니다.</span></div></div>
+      <div><div class="n">2</div><div><b>다음 토큰을 예측한다</b><span>앞 내용을 보고 가장 그럴듯한 다음 조각을 하나씩 붙입니다.</span></div></div>
+      <div><div class="n">3</div><div><b>컨텍스트 안에서만 안다</b><span>질문에 넣어 준 것과 학습한 것만 압니다. 우리 공장 데이터는 모릅니다.</span></div></div>
+      <div><div class="n">4</div><div><b>temperature</b><span>낮으면 매번 비슷하게, 높으면 다양하게. 보고서는 낮게.</span></div></div>
+    </div>
+    <div>
+      <h3 style="font-size:21px; color:var(--ink)">이 과정에서 쓰는 LLM</h3>
+      <ul class="plain" style="gap:12px; margin-top:16px">
+        <li style="font-size:19px"><strong>Gemini (기본)</strong><span>한국어·이미지, 무료 등급</span></li>
+        <li style="font-size:19px"><strong>Upstage Solar</strong><span>한국어 글에 강함</span></li>
+        <li style="font-size:19px"><strong>Ollama gemma3:4b</strong><span>노트북 안에서, 무료·오프라인</span></li>
+      </ul>
+    </div>
+  </div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>작은 로컬 모델은 이렇게 틀립니다 (실제로 겪은 일)</h2>
+  <ul class="events" style="margin-top:28px">
+    <li><b>숫자 비교를 틀림</b><span>"설비 A 1,200kWh, B 800kWh, 어디부터 절감?"에 gemma3:4b가 B가 더 많다고 답했습니다.</span></li>
+    <li><b>그래프를 지어냄</b><span>한 주 그래프를 보여 주자 그래프에 없는 "3/10부터 감소"를 설명했습니다.</span></li>
+    <li><b>짧은 질문에 언어가 섞임</b><span>"한 문장으로 인사해 줘"에 베트남어·힌디어가 섞인 답이 나왔습니다(llama3.2:3b).</span></li>
+    <li class="key"><b>그래서 이렇게 씁니다</b><span>로컬 모델은 연습·초안, 정확해야 하는 리포트는 Gemini. 숫자는 항상 우리 코드가 계산하고 LLM은 문장만 씁니다.</span></li>
+  </ul>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide divider">
+  <div class="part">4교시</div>
+  <h2>사용량 예측</h2>
+  <p class="lede">공장 전체 전력을 1시간 단위로 예측합니다. 예측이 되면 요금 예산, 피크 관리, 이상 감지에 씁니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>예측의 세 단계</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1.1fr; gap:44px; margin-top:24px; flex:none">
+    <div class="steps" style="gap:18px">
+      <div><div class="n">1</div><div><b>피처 만들기</b><span>시각, 요일, 공휴일, 어제·지난주 같은 시각, 직전 24시간 평균</span></div></div>
+      <div><div class="n">2</div><div><b>시간순으로 나누기</b><span>3월까지 학습, 4월로 평가. 섞으면 미래를 미리 본 셈(데이터 누수)</span></div></div>
+      <div><div class="n">3</div><div><b>기준(베이스라인)과 비교</b><span>"지난주 같은 시각"보다 나아야 모델이 쓸모 있음</span></div></div>
+    </div>
+    <pre class="code" style="font-size:14px">d[<span class="k">"lag_168"</span>] = d.y.shift(168)  <span class="c"># 지난주 같은 시각</span>
+d[<span class="k">"roll_24"</span>] = d.y.shift(1).rolling(24).mean()
+
+train = d[d.index &lt; <span class="k">"2025-04-01"</span>]
+test  = d[d.index &gt;= <span class="k">"2025-04-01"</span>]
+
+model = HistGradientBoostingRegressor()
+model.fit(train[FEATURES], train.y)
+mae(test.y, model.predict(test[FEATURES]))</pre>
+  </div>
+  <footer class="foot"><div class="src">실습: labs/day2/2_04_forecast.ipynb</div><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>단순 규칙보다 나은가? <span style="font-size:26px; color:var(--muted); font-weight:500">노트북 2-4</span></h2>
+  <div class="cols" style="grid-template-columns: 1fr 1fr; gap:56px; margin-top:26px">
+    <div class="steps" style="gap:16px">
+      <div><div class="n">1</div><div><b>평균값으로 찍기</b><span>가장 단순한 기준</span></div></div>
+      <div><div class="n">2</div><div><b>지난주 같은 시각</b><span>주기만 이용한 규칙</span></div></div>
+      <div><div class="n">3</div><div><b>트리 모델</b><span>피처 6개로 학습</span></div></div>
+      <div><div class="n">4</div><div><b>오차가 큰 시각</b><span>출근·퇴근처럼 가동이 바뀌는 때</span></div></div>
+    </div>
+    <div>
+      <h3 style="font-size:21px; color:var(--ink)">4월 평균 오차 MAE (kW, 작을수록 좋음)</h3>
+      <div class="bars sm" style="margin-top:16px">
+        <div class="bar"><div class="when">평균값으로 찍기</div><div class="track"><div class="fill" style="width:300px; background:var(--rule)"></div><div class="val">41.85</div></div></div>
+        <div class="bar"><div class="when">지난주 같은 시각</div><div class="track"><div class="fill" style="width:44px; background:var(--rule)"></div><div class="val">6.18</div></div></div>
+        <div class="bar"><div class="when">트리 모델</div><div class="track"><div class="fill" style="width:38px"></div><div class="val">5.4</div></div></div>
+      </div>
+      <p class="mini" style="margin-top:14px">수업용 데이터, 강사 맥에서 측정. 4월 요금 추정 655만 원 vs 실제 646만 원(수업용 단가).</p>
+      <div class="punch" style="margin-top:16px; font-size:17.5px">'지난주 같은 시각'이 이미 강력합니다. 모델은 <strong>그 위에 얼마나 더하는지</strong>로 평가합니다.</div>
+    </div>
+  </div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>Kiro Hooks: 저장할 때마다 품질 자동 점검</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1.1fr; gap:44px; margin-top:24px; flex:none">
+    <div class="steps" style="gap:18px">
+      <div><div class="n">1</div><div><b>Hook 파일</b><span><code>.kiro/hooks/forecast-check.json</code> (지금은 꺼져 있음)</span></div></div>
+      <div><div class="n">2</div><div><b>무엇을</b><span>Kiro가 예측 파일을 저장하면 → 점검 스크립트 실행</span></div></div>
+      <div><div class="n">3</div><div><b>통과 기준</b><span>4월 MAE 7kW 이하. 넘으면 실패 내용이 Kiro에게 전달됨</span></div></div>
+    </div>
+    <pre class="code" style="font-size:13px">{
+  <span class="k">"version"</span>: "v1",
+  <span class="k">"hooks"</span>: [{
+    "name": "예측 품질 점검",
+    "trigger": "PostFileSave",
+    "matcher": "(forecast|predict).*\\.(py|ipynb)$",
+    "action": { "type": "command",
+      "command": "uv run python tools/check_forecast.py" }
+  }]
+}</pre>
+  </div>
+  <div class="punch" style="margin-top:20px; font-size:18px">Hook은 <strong>Kiro가 바꾼 파일</strong>에 반응합니다. Kiro 패널 Agent Hooks의 <b>+ → Ask Kiro to create a hook</b>으로 말로 만들 수도 있습니다.</div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide divider">
+  <div class="part">5교시</div>
+  <h2>이상탐지</h2>
+  <p class="lede">이상은 미리 정답을 알기 어렵습니다. 평소 패턴을 배우고 거기서 벗어난 것을 찾습니다(비지도 학습). 수업용 데이터는 정답표가 있어 채점할 수 있습니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>두 방법으로 찾고, 정답표로 채점하기 <span style="font-size:26px; color:var(--muted); font-weight:500">노트북 2-5</span></h2>
+  <table class="tbl wide" style="margin-top:22px; font-size:18px">
+    <thead><tr><th>숨겨 둔 이상</th><th>z-점수 (전력만)</th><th>IsolationForest (여러 값)</th></tr></thead>
+    <tbody>
+      <tr><td>베어링 마모 (분쇄기1)</td><td>1/1</td><td>1/1</td></tr>
+      <tr><td>고장 정지</td><td>0/1</td><td>1/1</td></tr>
+      <tr><td>역률 저하 (3호기)</td><td>0/1</td><td>1/1</td></tr>
+      <tr><td>소등 누락, 전원 미차단</td><td>2/2</td><td>2/2</td></tr>
+      <tr><td>순간 과부하 (3분)</td><td>0/12</td><td>0/12</td></tr>
+      <tr><td>정밀도 (표시한 것 중 진짜)</td><td>20.5%</td><td>23.2%</td></tr>
+    </tbody>
+  </table>
+  <p class="mini" style="margin-top:14px">수업용 데이터 1시간 단위, 강사 맥에서 2-5 노트북 실행 결과(기준 THRESHOLD=3, CONTAMINATION=0.01). 센서 끊김은 결측치라 따로 다룹니다.</p>
+  <div class="punch" style="margin-top:18px; font-size:18px">이상탐지는 <strong>놓치지 않기(재현율)와 헛경보 줄이기(정밀도)의 줄다리기</strong>입니다. 현장에서는 "하루에 경보 몇 개까지 볼 수 있나"로 기준을 정합니다.</div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide divider">
+  <div class="part">6교시</div>
+  <h2>LLM 리포트 자동화</h2>
+  <p class="lede">오늘 만든 사용량·요금, 예측, 이상탐지를 모아 매일 아침 받는 리포트를 LLM이 쓰게 합니다. 내일 배울 에이전트의 기초입니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>도구 호출: LLM은 고르고, 실행은 우리 코드가</h2>
+  <div class="pipe" style="margin-top:20px">
+    <div class="lab">흐름</div>
+    <div><b>질문</b>"3/12에 가장 많이 쓴 설비 두 개와 요금은?"</div>
+    <div><b>LLM이 도구 선택</b>{"tool": "get_top_equipment", "args": {...}}</div>
+    <div><b>우리 코드가 실행</b>함수가 집계 값만 돌려줌</div>
+    <div><b>LLM이 답 작성</b>결과를 읽고 두세 문장으로</div>
+  </div>
+  <table class="tbl compact" style="margin-top:24px; font-size:17px">
+    <thead><tr><th>개념</th><th>하는 일</th><th>실습에서</th></tr></thead>
+    <tbody>
+      <tr><td>JSON 출력</td><td>답을 표로 바로 쓰기</td><td>점검 필요 설비·이유·긴급도</td></tr>
+      <tr><td>도구 호출</td><td>필요한 데이터를 LLM이 요청</td><td>get_usage, get_top_equipment, get_power_factor</td></tr>
+      <tr><td>데이터 보호</td><td>원본은 LLM에 안 감</td><td>함수가 돌려준 집계 값만 전달</td></tr>
+    </tbody>
+  </table>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>오늘 기억할 세 가지</h2>
+  <div class="cols3" style="margin-top:40px">
+    <div><h3>목적에 맞는 단위</h3><p>요금은 1시간, 순간 이상은 1분. 묶으면 흐름이 보이고 순간은 사라집니다.</p></div>
+    <div><h3>기준보다 나아야 모델</h3><p>'지난주 같은 시각' 6.18kW를 트리 모델이 5.40kW로 줄였습니다. 평가는 시간순으로.</p></div>
+    <div><h3>숫자는 코드가, 문장은 LLM이</h3><p>LLM에는 집계 값만 주고, 필요한 데이터는 도구로 요청하게 합니다.</p></div>
+  </div>
+  <div class="aws" style="margin-top:36px"><b>내일</b><span>딥러닝으로 예측을 한 번 더, 그리고 문서를 찾아 답하는 RAG와 전문가 팀(멀티에이전트)을 만듭니다. Docker가 켜져 있는지 확인해 주세요.</span></div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>출처와 실습에 쓴 것</h2>
+  <ul class="refs">
+    <li>실습 노트북: labs/day2/2_01 ~ 2_06</li>
+    <li>요금·탄소 계산: labs/common/tariff.py (수업용 예시 값)</li>
+    <li>산업용 전기요금 단가 정리 (ECOK)<br><a href="https://www.ecokkorea.kr/energy-info/?bmode=view&idx=175573499" target="_blank" rel="noopener">ecokkorea.kr</a></li>
+    <li>한전 전기요금표<br><a href="https://cyber.kepco.co.kr/ckepco/front/jsp/CY/E/E/CYEEHP00103.jsp" target="_blank" rel="noopener">cyber.kepco.co.kr</a></li>
+    <li>Kiro Steering · Hooks<br><a href="https://kiro.dev/docs/steering/" target="_blank" rel="noopener">kiro.dev/docs/steering</a>, <a href="https://kiro.dev/docs/hooks/" target="_blank" rel="noopener">kiro.dev/docs/hooks</a></li>
+    <li>슬라이드의 숫자는 수업용 데이터로 강사 맥(M1 Max)에서 측정. 강의장 노트북에서는 실행 시간이 다를 수 있음</li>
+  </ul>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 2일차</span><span class="pg"></span></footer>
+</section>
+
+</div>
+
+<div id="notepane" hidden></div>
+<div id="help">← → 이동 · N 발표자 노트(새 창) · F 전체화면</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const pane = document.getElementById('notepane');
+  const total = slides.length;
+  let i = 0;
+
+  slides.forEach((s, n) => { const pg = s.querySelector('.pg'); if (pg) pg.textContent = `${n + 1} / ${total}`; });
+
+  const narrow = () => window.innerWidth < 720;
+
+  function fit() {
+    document.body.classList.toggle('scroll', narrow());
+    if (narrow()) {
+      const z = (document.body.clientWidth - 32) / 1280;
+      slides.forEach(s => s.style.zoom = z);
+      return;
+    }
+    slides.forEach(s => s.style.zoom = '');
+    const k = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+  }
+
+  // 발표자 노트는 별도 창에 띄운다. 이 창은 노트북 화면에 두고, 슬라이드 창만 프로젝터로 보낸다.
+  let notesWin = null;
+  const started = Date.now();
+  const titleOf = s => (s?.querySelector('h1, h2')?.textContent || '').replace(/\s+/g, ' ').trim();
+
+  function paint() {
+    if (!notesWin || notesWin.closed) return;
+    const doc = notesWin.document;
+    const min = Math.floor((Date.now() - started) / 60000);
+    doc.getElementById('pos').textContent = `${i + 1} / ${total} · ${min}분 경과`;
+    doc.getElementById('cur').textContent = titleOf(slides[i]) || '(제목 없음)';
+    doc.getElementById('note').textContent = slides[i].dataset.notes || '(노트 없음)';
+    doc.getElementById('next').textContent = i + 1 < total ? '다음: ' + (titleOf(slides[i + 1]) || '(제목 없음)') : '마지막 장';
+  }
+
+  function openNotes() {
+    if (notesWin && !notesWin.closed) { notesWin.focus(); return; }
+    notesWin = window.open('', 'deck-notes', 'width=720,height=560');
+    if (!notesWin) { pane.hidden = !pane.hidden; return; }  // 팝업이 막히면 예전처럼 화면 아래에 표시
+    notesWin.document.write('<!doctype html><meta charset="utf-8"><title>발표자 노트</title>' +
+      '<style>body{margin:0;padding:22px 26px;font:20px/1.7 "Apple SD Gothic Neo",sans-serif;background:#14171C;color:#EDEFF3}' +
+      '#pos{font-size:15px;color:#9AA3B2}#cur{font-size:24px;font-weight:700;margin:6px 0 14px;color:#fff}' +
+      '#note{white-space:pre-wrap}#next{margin-top:20px;padding-top:12px;border-top:1px solid #333A46;font-size:16px;color:#9DB7FF}</style>' +
+      '<div id="pos"></div><div id="cur"></div><div id="note"></div><div id="next"></div>');
+    notesWin.document.close();
+    notesWin.document.addEventListener('keydown', e => {
+      if (['ArrowRight', 'PageDown'].includes(e.key)) show(i + 1);
+      else if (['ArrowLeft', 'PageUp'].includes(e.key)) show(i - 1);
+    });
+    paint();
+  }
+  setInterval(paint, 30000);
+  window.addEventListener('beforeunload', () => notesWin && !notesWin.closed && notesWin.close());
+
+  function show(n) {
+    i = Math.max(0, Math.min(total - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    pane.textContent = slides[i].dataset.notes || '';
+    paint();
+    try { history.replaceState(null, '', '#s' + (i + 1)); } catch (e) {}
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(total - 1);
+    else if (e.key === 'n' || e.key === 'N') openNotes();
+    else if (e.key === 'f' || e.key === 'F') {
+      const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+      p?.catch?.(() => {});
+    }
+  });
+
+
+  const m = /^#s(\d+)$/.exec(location.hash);
+  show(m ? parseInt(m[1], 10) - 1 : 0);
+  fit();
+  window.addEventListener('resize', fit);
+})();
+</script>
+</body>
+</html>

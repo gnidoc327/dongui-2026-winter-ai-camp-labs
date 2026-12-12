@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "예측 품질 점검",
+      "description": "Kiro가 예측 관련 파일을 저장하면 예측 오차(MAE)가 기준 이하인지 자동으로 확인한다",
+      "trigger": "PostFileSave",
+      "matcher": "(forecast|predict).*\\.(py|ipynb)$",
+      "action": { "type": "command", "command": "uv run python tools/check_forecast.py --max 7" },
+      "timeout": 120,
+      "enabled": false
+    }
+  ]
+}

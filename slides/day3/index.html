@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3일차 · 딥러닝, RAG, 멀티에이전트</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@300;500;700;800;900&family=IBM+Plex+Sans+KR:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 1280×720 slides, white tech-lecture look; one blue "era ribbon" is the recurring signature, everything else stays quiet.
+   Single light look on purpose (projector deck), so no dark tokens. */
+:root {
+  --paper: #FFFFFF;      /* slide glass, faint lavender */
+  --ink: #14171C;        /* body text */
+  --hema: #1F4ED8;       /* hematoxylin: structure, years, headings */
+  --eosin: #0E8A74;      /* eosin: the one emphasis color */
+  --eosin-pale: #E2F3EF;
+  --hema-pale: #EAF0FD;
+  --muted: #5D6573;
+  --rule: #E1E5EB;
+  --display: "Gothic A1", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --body: "IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  --code: "IBM Plex Mono", "SFMono-Regular", Menlo, monospace;
+  color-scheme: light;
+}
+html, body { height: 100%; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--body); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+body.scroll { overflow: auto; height: auto; padding-block: 16px; }
+
+.stage { position: fixed; left: 50%; top: 50%; width: 1280px; height: 720px; transform-origin: center; }
+.slide {
+  position: absolute; inset: 0; display: none;
+  padding: 52px 88px 104px; box-sizing: border-box;
+  background: var(--paper);
+  flex-direction: column;
+}
+.slide.active { display: flex; }
+body.scroll .stage { position: static; transform: none !important; width: auto; height: auto; display: grid; gap: 16px; }
+body.scroll .slide { position: relative; display: flex; width: 1280px; height: 720px; box-shadow: 0 0 0 1px var(--rule); }
+
+/* type scale (1.25 ratio from 22px body) */
+h1, h2, h3 { font-family: var(--display); color: var(--hema); margin: 0; text-wrap: balance; word-break: keep-all; font-weight: 700; letter-spacing: -0.02em; }
+h2 { font-size: 52px; line-height: 1.15; }
+h3 { font-size: 27px; line-height: 1.3; }
+p, li { font-size: 22px; line-height: 1.6; margin: 0; }
+.lede { font-size: 26px; line-height: 1.55; color: var(--muted); max-width: 30em; }
+.small { font-size: 17px; color: var(--muted); line-height: 1.5; }
+strong { font-weight: 700; color: var(--ink); }
+.num { font-variant-numeric: tabular-nums; }
+
+/* footer: deck name, era ribbon (Part 1 only), page */
+.foot {
+  position: absolute; left: 88px; right: 88px; bottom: 22px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 24px;
+  font-size: 15px; color: var(--muted);
+}
+.foot .pg { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* the signature: era ribbon, stain deepening from eosin to hematoxylin */
+.ribbon { display: flex; gap: 3px; }
+.ribbon span { padding: 4px 12px; font-size: 14px; color: var(--ink); background: var(--hema-pale); opacity: .5; }
+.ribbon span:nth-child(2) { background: #C7D6F7; }
+.ribbon span:nth-child(3) { background: #8EA8EC; }
+.ribbon span:nth-child(4) { background: var(--hema); color: var(--paper); }
+.ribbon span.on { opacity: 1; font-weight: 700; }
+
+/* cover */
+.cover { justify-content: space-between; }
+.cover .who { font-size: 18px; color: var(--muted); }
+.cover .date { font-family: var(--display); font-weight: 300; font-size: 150px; line-height: .95; color: var(--hema); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.cover .date b { font-weight: 900; }
+.cover .datecap { font-size: 18px; color: var(--muted); margin-top: 10px; }
+.cover h1 { font-size: 60px; line-height: 1.2; margin-top: 36px; color: var(--ink); font-weight: 900; }
+.cover .sub { font-size: 24px; color: var(--muted); margin-top: 14px; }
+.cover .bigribbon { display: flex; height: 18px; margin-top: 8px; }
+.cover .bigribbon i { flex: 1; }
+
+/* agenda / sequence */
+.seq { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 48px; }
+.seq > div { padding: 28px 26px 30px; min-height: 300px; display: flex; flex-direction: column; gap: 14px; }
+.seq .yr { font-family: var(--display); font-size: 20px; font-variant-numeric: tabular-nums; }
+.seq .k { font-family: var(--display); font-size: 40px; font-weight: 900; line-height: 1.1; }
+.seq .k small { display: block; font-size: 20px; font-weight: 500; margin-top: 6px; }
+.seq p { font-size: 19px; line-height: 1.55; }
+.seq > div:nth-child(1) { background: var(--hema-pale); }
+.seq > div:nth-child(2) { background: #C7D6F7; }
+.seq > div:nth-child(3) { background: #8EA8EC; }
+.seq > div:nth-child(4) { background: var(--hema); color: var(--paper); }
+.seq > div:nth-child(4) .k, .seq > div:nth-child(4) p { color: var(--paper); }
+
+/* year slides */
+.year { display: grid; grid-template-columns: 360px 1fr; gap: 64px; flex: 1; align-items: start; padding-top: 12px; }
+.year .big { font-family: var(--display); font-weight: 900; font-size: 160px; line-height: .9; color: var(--hema); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.year .kw { font-family: var(--display); font-size: 30px; font-weight: 500; margin-top: 22px; line-height: 1.35; color: var(--ink); }
+.events { list-style: none; padding: 0; margin: 0; display: grid; gap: 0; align-content: start; }
+.events li { display: grid; grid-template-columns: 210px 1fr; gap: 24px; padding: 15px 0; border-top: 1px solid var(--rule); font-size: 20px; line-height: 1.5; }
+.events li:last-child { border-bottom: 1px solid var(--rule); }
+.events b { font-weight: 700; color: var(--hema); }
+.events li.key b { color: var(--eosin); }
+
+/* stat moment (2022) */
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; margin-top: 56px; }
+.stat .v { font-family: var(--display); font-weight: 900; font-size: 128px; line-height: 1; color: var(--hema); font-variant-numeric: tabular-nums; letter-spacing: -0.04em; }
+.stat .v small { font-size: 48px; font-weight: 500; margin-left: 6px; }
+.stat p { margin-top: 10px; color: var(--muted); }
+
+/* shifts / generic two-col */
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; margin-top: 40px; flex: 1; }
+.cols3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 52px; }
+.cols3 h3 { margin-bottom: 14px; }
+.cols3 p { font-size: 20px; }
+.shift .from { font-size: 18px; color: var(--muted); text-decoration: line-through; text-decoration-color: var(--eosin); }
+.shift h3 { margin: 6px 0 14px; }
+
+ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 18px; align-content: start; }
+ul.plain li { padding-left: 26px; position: relative; font-size: 21px; }
+ul.plain li::before { content: ""; position: absolute; left: 0; top: .62em; width: 10px; height: 10px; border-radius: 50%; background: var(--eosin); }
+ul.plain li span { display: block; font-size: 17px; color: var(--muted); line-height: 1.5; }
+
+.case { background: var(--hema); color: var(--paper); padding: 32px 36px; align-self: start; }
+.case h3 { color: var(--paper); font-size: 25px; }
+.case p { font-size: 19px; margin-top: 14px; color: var(--paper); }
+.case .v { font-family: var(--display); font-size: 84px; font-weight: 900; line-height: 1; margin-top: 20px; }
+.case .small { color: var(--hema-pale); margin-top: 16px; }
+
+/* divider + question */
+.divider { background: var(--paper); justify-content: center; box-shadow: inset 12px 0 0 var(--hema); }
+.divider .part { font-family: var(--display); font-size: 22px; color: var(--eosin); font-weight: 700; }
+.divider h2 { color: var(--hema); font-size: 60px; margin-top: 14px; }
+.divider blockquote { margin: 34px 0 0; padding: 18px 24px; border-left: 4px solid var(--eosin); background: var(--eosin-pale); color: var(--ink); font-size: 21px; line-height: 1.7; max-width: 46em; }
+.divider .foot { color: var(--muted); }
+
+/* split now / later */
+.split { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; margin-top: 40px; flex: 1; }
+.split > div { padding: 30px 34px; }
+.split .now { background: var(--eosin-pale); }
+.split .later { background: var(--hema-pale); }
+.split h3 { font-size: 30px; margin-bottom: 18px; }
+.split ul.plain { gap: 12px; }
+.split ul.plain li { font-size: 19px; }
+
+/* table */
+.tbl { width: 100%; border-collapse: collapse; margin-top: 30px; font-size: 18px; }
+.tbl th { text-align: left; font-weight: 500; color: var(--muted); font-size: 15px; padding: 0 16px 10px 0; border-bottom: 2px solid var(--hema); }
+.tbl td { padding: 10px 16px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: top; line-height: 1.45; }
+.tbl td:first-child { color: var(--muted); width: 150px; }
+.tbl td:nth-child(2) { font-weight: 700; color: var(--hema); width: 330px; }
+.tbl tr.new td:nth-child(2) { color: var(--eosin); }
+.tbl tr.q td { background: var(--hema-pale); }
+.tbl tr.q td:first-child { padding-left: 0; box-shadow: -10px 0 0 var(--hema-pale); }
+
+ol.rank { list-style: none; padding: 0; margin: 0; counter-reset: r; display: grid; gap: 6px; }
+ol.rank li { counter-increment: r; display: grid; grid-template-columns: 48px 1fr; align-items: baseline; font-size: 21px; line-height: 1.45; }
+ol.rank li::before { content: counter(r); font-family: var(--display); font-weight: 900; font-size: 32px; color: var(--hema); }
+ol.rank li span { grid-column: 2; font-size: 17px; color: var(--muted); }
+ol.rank li.dim { opacity: .6; }
+ol.rank li.dim::before { content: "·"; }
+
+.closing { justify-content: center; }
+.closing p.q { font-family: var(--display); font-size: 46px; font-weight: 700; line-height: 1.45; color: var(--ink); max-width: 22em; text-wrap: balance; }
+.closing p.q b { color: var(--hema); font-weight: 900; }
+
+.refs { columns: 2; column-gap: 48px; margin-top: 28px; font-size: 15px; line-height: 1.5; padding: 0; list-style: none; }
+.refs li { font-size: 15px; break-inside: avoid; margin-bottom: 10px; color: var(--muted); }
+.refs a { color: var(--hema); text-decoration: none; }
+.refs a:hover, .refs a:focus-visible { text-decoration: underline; }
+
+/* speaker notes (N) */
+/* token economy: single-series magnitude bars, one hue */
+.bars { display: grid; gap: 22px; margin-top: 8px; }
+.bar { display: grid; grid-template-columns: 120px 1fr; align-items: center; gap: 20px; }
+.bar .when { font-size: 18px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.bar .track { display: flex; align-items: center; gap: 14px; }
+.bar .fill { height: 46px; background: var(--hema); border-radius: 0 4px 4px 0; }
+.bar .val { font-family: var(--display); font-weight: 700; font-size: 26px; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.eq { display: flex; align-items: center; gap: 22px; margin-top: 36px; font-family: var(--display); font-size: 24px; font-weight: 700; color: var(--ink); flex-wrap: wrap; }
+.eq { gap: 14px; }
+.eq span.op { color: var(--muted); font-weight: 300; }
+.eq .t { background: var(--hema-pale); padding: 12px 16px; }
+.eq .t.r { background: var(--eosin-pale); }
+.tips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; margin-top: 44px; }
+.tips h3 { font-size: 23px; margin-bottom: 10px; }
+.tips p { font-size: 18px; line-height: 1.55; }
+
+/* glossary */
+.gloss { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; margin-top: 26px; }
+.gloss > div { padding: 14px 0; border-top: 1px solid var(--rule); }
+.gloss dt { font-family: var(--display); font-weight: 700; font-size: 22px; color: var(--hema); }
+.gloss dt small { font-family: var(--body); font-weight: 400; font-size: 15px; color: var(--muted); margin-left: 8px; }
+.gloss dd { margin: 4px 0 0; font-size: 18px; line-height: 1.5; }
+
+/* feedback loop */
+.loop { display: grid; grid-template-columns: repeat(5, 1fr); gap: 34px; margin-top: 40px; position: relative; padding-bottom: 46px; }
+.loop > div:not(.back) { background: var(--hema-pale); padding: 18px 18px 20px; position: relative; }
+.loop > div:nth-child(-n+4)::after { content: ""; position: absolute; right: -26px; top: 50%; border: 9px solid transparent; border-left: 12px solid var(--hema); transform: translateY(-50%); }
+.loop .n { font-family: var(--display); font-weight: 900; font-size: 30px; color: var(--hema); line-height: 1; }
+.loop b { display: block; font-size: 20px; margin-top: 10px; }
+.loop span { display: block; font-size: 16px; color: var(--muted); margin-top: 4px; line-height: 1.45; }
+.loop .back { position: absolute; left: 10%; right: 10%; bottom: 0; height: 26px; border: 3px solid var(--eosin); border-top: 0; }
+.loop .back i { position: absolute; left: 50%; bottom: -14px; transform: translateX(-50%); background: var(--paper); padding: 0 12px; font-style: normal; font-size: 16px; color: var(--eosin); font-weight: 700; }
+.loopx { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; margin-top: 36px; }
+.loopx h3 { font-size: 22px; margin-bottom: 8px; }
+.loopx p { font-size: 17px; line-height: 1.55; }
+
+/* agenda */
+.agenda { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; margin-top: 28px; }
+.agenda > div { background: var(--hema-pale); padding: 20px 24px 22px; display: flex; flex-direction: column; gap: 8px; }
+.agenda > div:last-child { background: var(--eosin-pale); }
+.agenda .n { font-family: var(--display); font-weight: 900; font-size: 34px; color: var(--hema); line-height: 1; }
+.agenda b { font-family: var(--display); font-size: 25px; font-weight: 700; color: var(--ink); }
+.agenda span { font-size: 16px; color: var(--muted); line-height: 1.45; }
+.divider .lede { color: var(--muted); margin-top: 24px; max-width: 44em; font-size: 23px; }
+
+/* compact table */
+.tbl.compact { font-size: 15.5px; margin-top: 22px; }
+.tbl.compact td { padding: 8px 14px 8px 0; }
+.tbl.compact td:first-child { width: auto; color: var(--hema); font-weight: 700; }
+.tbl.compact td:nth-child(2) { width: auto; font-weight: 400; color: var(--ink); }
+.tbl.wide td:first-child { width: 160px; }
+.tbl.wide td:nth-child(2) { width: 300px; font-weight: 700; color: var(--hema); }
+
+/* ReAct trace */
+.trace { background: var(--ink); color: var(--paper); padding: 22px 26px; display: grid; gap: 9px; align-self: start; }
+.trace .row { display: grid; grid-template-columns: 112px 1fr; gap: 14px; font-size: 16.5px; line-height: 1.45; }
+.trace .row b { font-family: var(--code); font-weight: 500; font-size: 14.5px; padding-top: 2px; }
+.trace .row.th b { color: #8EA8EC; }
+.trace .row.ac b { color: #FFB37A; }
+.trace .row.ob b { color: #9FD3C7; }
+.trace .row.fi b { color: var(--paper); }
+.trace code { font-family: var(--code); font-size: 15px; color: #FFD27A; }
+.trace .q { color: var(--hema-pale); font-size: 16.5px; padding-bottom: 6px; border-bottom: 1px solid #2C323C; }
+
+/* protocol diagram */
+.proto { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: 26px; }
+.pbox h3 { margin-bottom: 16px; }
+.flow { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0; height: 128px; border: 2px solid var(--rule); padding: 0 22px; }
+.flow .node { background: var(--hema); color: var(--paper); padding: 12px 16px; font-weight: 700; font-size: 17px; text-align: center; }
+.flow .node.alt { background: var(--hema-pale); color: var(--ink); }
+.flow .stack { display: grid; gap: 6px; }
+.flow .stack .node { padding: 6px 14px; font-size: 15px; }
+.flow .link { height: 3px; background: var(--eosin); position: relative; margin: 0 10px; }
+.flow .link span { position: absolute; left: 50%; top: -30px; transform: translateX(-50%); color: var(--eosin); font-weight: 700; font-size: 17px; white-space: nowrap; }
+.pbox .events { margin-top: 14px; }
+.pbox .events li { grid-template-columns: 90px 1fr; font-size: 16.5px; padding: 9px 0; gap: 14px; }
+
+/* misc */
+.cols3.tight { margin-top: 30px; gap: 32px; }
+.cols3.tight h3 { font-size: 24px; margin-bottom: 10px; }
+.cols3.tight ul.plain { gap: 10px; }
+.cols3.tight ul.plain li { font-size: 17px; line-height: 1.5; }
+.cols3.tight ul.plain li span { font-size: 15px; }
+.punch { margin-top: 26px; padding: 16px 22px; background: var(--eosin-pale); font-size: 19px; line-height: 1.55; }
+.events.dated li { grid-template-columns: 120px 1fr; }
+.events.tight li { padding: 10px 0; font-size: 18px; }
+.bars.sm { gap: 14px; }
+.bars.sm .bar { grid-template-columns: 130px 1fr; }
+.bars.sm .fill { height: 34px; }
+.bars.sm .val { font-size: 21px; }
+.bars.sm .when { font-size: 16px; color: var(--ink); }
+.refs.three { columns: 3; column-gap: 32px; margin-top: 18px; }
+.refs.three li { font-size: 12.5px; margin-bottom: 7px; }
+.mini { font-size: 15px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+
+.meme { background: var(--ink); color: var(--paper); padding: 30px 32px; align-self: start; }
+.meme .who { font-size: 15px; color: var(--hema-pale); }
+.meme .ask { font-size: 19px; margin-top: 12px; color: var(--paper); line-height: 1.5; }
+.meme .ans { font-family: var(--display); font-size: 25px; line-height: 1.5; margin-top: 18px; padding-left: 18px; border-left: 4px solid var(--eosin); color: var(--paper); }
+.meme .after { font-size: 16px; color: var(--hema-pale); margin-top: 18px; line-height: 1.5; }
+.aws { margin-top: 22px; display: grid; grid-template-columns: auto 1fr; gap: 16px; align-items: baseline; padding: 14px 20px; background: var(--hema-pale); border-left: 4px solid var(--hema); font-size: 17.5px; line-height: 1.55; }
+.aws b { font-family: var(--display); font-weight: 900; color: var(--hema); white-space: nowrap; }
+.aws.mac { background: var(--eosin-pale); border-left-color: var(--eosin); }
+.aws.mac b { color: var(--eosin); }
+.tbl.four td:first-child { width: 120px; }
+.tbl.four td:nth-child(2) { width: 230px; font-weight: 400; color: var(--ink); }
+.tbl.four td:nth-child(3) { width: 250px; font-weight: 700; color: var(--hema); }
+.code { align-self: start; background: var(--ink); color: var(--paper); padding: 18px 22px; font-family: var(--code); font-size: 13.5px; line-height: 1.6; white-space: pre; overflow-x: auto; margin: 0; }
+.code .c { color: #9FD3C7; }
+.code .k { color: #FFB37A; }
+.steps { display: grid; gap: 22px; align-content: start; }
+.steps > div { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; }
+.steps .n { font-family: var(--display); font-weight: 900; font-size: 30px; color: var(--hema); line-height: 1; }
+.steps b { display: block; font-size: 19px; }
+.steps span { display: block; font-size: 15.5px; color: var(--muted); line-height: 1.5; margin-top: 2px; }
+.src { flex-basis: 100%; order: -1; font-size: 12px; line-height: 1.45; color: var(--muted); padding-top: 6px; border-top: 1px solid var(--rule); }
+.src a { color: var(--hema); text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 2px; }
+.src a:hover, .src a:focus-visible { text-decoration-color: currentColor; }
+.pipe { display: grid; grid-template-columns: 110px repeat(4, 1fr); gap: 26px; align-items: stretch; }
+.pipe + .pipe { margin-top: 18px; }
+.pipe .lab { font-family: var(--display); font-weight: 900; font-size: 22px; color: var(--hema); align-self: center; }
+.pipe > div:not(.lab) { background: var(--hema-pale); padding: 14px 16px; position: relative; font-size: 16px; line-height: 1.45; }
+.pipe > div:not(.lab) b { display: block; font-size: 17.5px; margin-bottom: 4px; }
+.pipe > div:not(.lab):not(:last-child)::after { content: ""; position: absolute; right: -19px; top: 50%; transform: translateY(-50%); border: 7px solid transparent; border-left: 10px solid var(--hema); }
+.pipe.alt > div:not(.lab) { background: var(--eosin-pale); }
+.pipe.alt .lab { color: var(--eosin); }
+.shots { display: flex; gap: 24px; align-items: flex-start; justify-content: center; margin-top: 16px; }
+.shots img { display: block; max-width: 100%; border-radius: 8px; box-shadow: 0 0 0 1px var(--rule); }
+.figs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.figs figure { margin: 0; }
+.figs img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; }
+.figs figcaption { font-size: 14px; color: var(--muted); margin-top: 6px; line-height: 1.4; }
+.notes { display: none; }
+#notepane {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
+  background: var(--ink); color: var(--paper);
+  padding: 14px max(24px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
+  font-size: 16px; line-height: 1.6; max-height: 30vh; overflow: auto;
+}
+#help { position: fixed; right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px)); font-size: 12px; color: var(--muted); z-index: 4; }
+body.scroll #help { display: none; }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--eosin); outline-offset: 2px; }
+/* 5 layers of AI engineering: each row wraps the one above it */
+.layers { display: grid; gap: 8px; margin-top: 18px; }
+.layers .ly { display: grid; grid-template-columns: 150px 100px 250px 1fr; gap: 14px; align-items: center; padding: 10px 16px; background: var(--hema-pale); border-left: 5px solid var(--hema); font-size: 15.5px; line-height: 1.45; }
+.layers .ly:nth-child(1) { margin-left: 168px; background: #F4F7FE; border-left-color: #9DB3EE; }
+.layers .ly:nth-child(2) { margin-left: 126px; background: #EEF3FD; border-left-color: #7C99E7; }
+.layers .ly:nth-child(3) { margin-left: 84px; border-left-color: #5A7FE1; }
+.layers .ly:nth-child(4) { margin-left: 42px; background: #E0E8FB; border-left-color: #3C66DC; }
+.layers .ly:nth-child(5) { background: #D5E0FA; }
+.layers .ly b { font-family: var(--display); font-weight: 900; font-size: 19px; color: var(--hema); }
+.layers .ly .yr { font-family: var(--code); font-size: 13.5px; color: var(--muted); }
+.layers .ly .q { font-weight: 700; }
+.layers .ly .ex { color: var(--muted); font-size: 14.5px; }
+/* next-token sampling bars */
+.probs { display: grid; gap: 7px; margin-top: 10px; }
+.probs .pr { display: grid; grid-template-columns: 78px 1fr 46px; gap: 10px; align-items: center; font-size: 15px; }
+.probs .bar { height: 18px; background: var(--hema); }
+.probs .pr.cut .bar { background: var(--rule); }
+.probs .pr.cut { color: var(--muted); }
+.probs .v { font-family: var(--code); font-size: 13px; color: var(--muted); }
+/* token chips */
+.toks { display: grid; grid-template-columns: 190px 1fr 64px; gap: 10px 16px; align-items: center; margin-top: 16px; }
+.toks .who { font-size: 15.5px; line-height: 1.35; }
+.toks .who b { display: block; font-family: var(--display); color: var(--hema); font-size: 17px; }
+.toks .row { display: flex; flex-wrap: wrap; gap: 4px; }
+.toks .t { padding: 4px 9px; background: var(--hema-pale); border: 1px solid #C9D6F7; font-size: 17px; line-height: 1.3; white-space: pre; }
+.toks .t.x { background: #F1F2F5; border-color: var(--rule); color: #A3AAB6; padding: 4px 5px; font-size: 13px; }
+.toks .t.g { background: var(--eosin-pale); border-color: #B5DED5; }
+.toks .row { align-items: flex-start; gap: 6px; }
+.toks .grp { display: inline-flex; flex-direction: column; align-items: stretch; gap: 3px; }
+.toks .grp b { font-weight: 400; padding: 3px 9px; background: var(--hema-pale); border: 1px solid #C9D6F7; font-size: 17px; line-height: 1.3; text-align: center; white-space: pre; }
+.toks .grp .bits { display: flex; gap: 2px; }
+.toks .grp .bits i { flex: 1; height: 6px; background: var(--hema); }
+.toks .grp.x b { background: #F1F2F5; border-color: #D5D9E0; color: #5D6573; }
+.toks .grp.x .bits i { background: #A3AAB6; }
+.toks .grp.g b { background: var(--eosin-pale); border-color: #B5DED5; }
+.toks .grp.g .bits i { background: var(--eosin); }
+.toks .legend { font-size: 14.5px; color: var(--muted); display: flex; align-items: center; gap: 12px; line-height: 1.4; }
+.toks .legend .grp b { font-size: 14px; padding: 1px 7px; }
+.toks .cnt { font-family: var(--display); font-weight: 900; font-size: 24px; color: var(--hema); text-align: right; }
+.toks .ids { grid-column: 2 / 4; font-family: var(--code); font-size: 15px; color: var(--muted); }
+.tbl.even td:nth-child(3) { font-weight: 400; color: var(--ink); }
+.tbl.even th:nth-child(n+2) { color: var(--hema); font-weight: 700; }
+/* qubit grids */
+.qrow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; align-items: end; text-align: center; }
+.qg { display: inline-grid; gap: 3px; }
+.qg i { display: block; aspect-ratio: 1; background: var(--hema); border-radius: 50%; }
+.qrow .cap { margin-top: 10px; font-size: 15px; line-height: 1.4; color: var(--muted); }
+.qrow .cap b { display: block; font-family: var(--display); font-size: 22px; color: var(--eosin); }
+/* short video links */
+.vids { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: center; font-size: 15px; color: var(--muted); }
+.vids a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 10px; border: 1.5px solid var(--hema); color: var(--hema); text-decoration: none; font-weight: 700; font-size: 15px; background: var(--paper); }
+.vids a::before { content: "▶"; font-size: 12px; }
+.vids a small { font-weight: 400; color: var(--muted); font-size: 13.5px; }
+/* side-by-side video compare */
+.vs { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 16px; }
+.vs figure { margin: 0; }
+.vs .yt { display: block; position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+.vs .yt img, .vs .yt iframe { width: 100%; height: 100%; object-fit: cover; display: block; border: 0; }
+.vs a.yt::after { content: "▶"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 64px; height: 64px; border-radius: 50%; background: rgba(20, 23, 28, .72); color: #fff; font-size: 24px; display: grid; place-items: center; padding-left: 4px; box-sizing: border-box; }
+.vs figcaption { font-size: 15.5px; color: var(--muted); margin-top: 8px; line-height: 1.45; }
+.vs figcaption b { color: var(--ink); font-size: 17px; }
+/* 한글 단어 중간에서 줄바꿈하지 않기 */
+.slide { word-break: keep-all; overflow-wrap: break-word; }
+.slide pre, .slide code, .slide .ids { word-break: normal; overflow-wrap: normal; }
+
+/* 인라인 코드, 목록 보조 */
+.slide code { font-family: var(--code); font-size: .88em; background: var(--hema-pale); padding: 1px 6px; color: var(--ink); font-weight: 500; }
+.slide pre.code code, .code code { background: none; padding: 0; }
+.events span { display: block; }
+.tbl.wide td:nth-child(3) { font-weight: 400; }
+</style>
+</head>
+<body>
+
+<div class="stage" id="stage">
+
+<section class="slide cover">
+  <div class="who">동의대 동계 AI 교육 3일차 <span class="num">2026.12.30 (수)</span></div>
+  <div>
+    <div class="date"><b>3</b> / 5</div>
+    <div class="datecap">AI를 한 단계 깊게</div>
+    <h1>신경망으로 예측하고,<br>문서를 찾아 답하는 AI 팀 만들기</h1>
+    <div class="sub">딥러닝 시계열 예측, 임베딩과 벡터 검색(PostgreSQL·S3), RAG, 멀티에이전트, 증류</div>
+  </div>
+  <div class="bigribbon" aria-hidden="true"><i style="background:var(--hema-pale)"></i><i style="background:#C7D6F7"></i><i style="background:#8EA8EC"></i><i style="background:var(--eosin)"></i></div>
+</section>
+
+<section class="slide">
+  <h2>오늘 6교시 순서</h2>
+  <div class="agenda">
+    <div><div class="n">10:00</div><b>딥러닝 시계열 예측</b><span>신경망 원리, 어제 트리 모델과 비교</span></div>
+    <div><div class="n">11:00</div><b>임베딩과 벡터 검색</b><span>뜻을 숫자로, PostgreSQL·S3에 저장</span></div>
+    <div><div class="n">13:00</div><b>RAG</b><span>문서를 찾아 보여 주고 답하게</span></div>
+    <div><div class="n">14:00</div><b>멀티에이전트 1</b><span>도구를 쓰는 전문가 에이전트</span></div>
+    <div><div class="n">15:00</div><b>멀티에이전트 2</b><span>지휘자와 전문가 팀, 리포트</span></div>
+    <div><div class="n">16:00</div><b>증류</b><span>큰 모델의 판단을 작은 모델에</span></div>
+  </div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide divider">
+  <div class="part">1교시</div>
+  <h2>딥러닝 시계열 예측</h2>
+  <p class="lede">신경망은 숫자를 받아 곱하고 더하고 꺾는 일을 여러 층 반복합니다. 틀린 만큼 조금씩 고치며(경사하강) 배웁니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>신경망이 배우는 방식</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1fr; gap:56px; margin-top:26px; flex:none">
+    <div class="steps" style="gap:16px">
+      <div><div class="n">1</div><div><b>뉴런</b><span>입력에 가중치를 곱해 더하고, 꺾어서(활성화) 다음 층으로 넘김</span></div></div>
+      <div><div class="n">2</div><div><b>손실</b><span>예측이 정답과 얼마나 다른가 (예: 평균 오차)</span></div></div>
+      <div><div class="n">3</div><div><b>경사하강</b><span>손실이 줄어드는 방향으로 가중치를 조금씩 움직임</span></div></div>
+      <div><div class="n">4</div><div><b>반복 (에포크)</b><span>데이터를 여러 번 보며 1~3을 반복</span></div></div>
+    </div>
+    <div>
+      <h3 style="font-size:21px; color:var(--ink)">트리 모델과 비교하면</h3>
+      <ul class="plain" style="gap:12px; margin-top:16px">
+        <li style="font-size:19px"><strong>트리</strong><span>규칙을 나눠 외움. 표 데이터에 강하고 빠름</span></li>
+        <li style="font-size:19px"><strong>신경망</strong><span>곱하고 더하는 층을 쌓음. 이미지·글·긴 시계열에 강함</span></li>
+        <li style="font-size:19px"><strong>오늘 데이터</strong><span>표 형태라 둘이 비슷 → 합치면 더 좋음</span></li>
+      </ul>
+    </div>
+  </div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>어제 트리 모델과 비교 <span style="font-size:26px; color:var(--muted); font-weight:500">노트북 3-1</span></h2>
+  <div class="cols" style="grid-template-columns: 1fr 1fr; gap:56px; margin-top:26px">
+    <div class="steps" style="gap:16px">
+      <div><div class="n">1</div><div><b>피처는 어제와 같게</b><span>시각, 요일, 어제·지난주 같은 시각 등</span></div></div>
+      <div><div class="n">2</div><div><b>작은 신경망</b><span>층 몇 개, CPU로 1~2초 학습</span></div></div>
+      <div><div class="n">3</div><div><b>같은 4월로 평가</b><span>공정한 비교</span></div></div>
+      <div><div class="n">4</div><div><b>두 모델 평균</b><span>서로 다른 실수를 상쇄</span></div></div>
+    </div>
+    <div>
+      <h3 style="font-size:21px; color:var(--ink)">4월 평균 오차 MAE (kW)</h3>
+      <div class="bars sm" style="margin-top:16px">
+        <div class="bar"><div class="when">지난주 같은 시각</div><div class="track"><div class="fill" style="width:300px; background:var(--rule)"></div><div class="val">6.18</div></div></div>
+        <div class="bar"><div class="when">트리 모델 (2일차)</div><div class="track"><div class="fill" style="width:262px; background:var(--rule)"></div><div class="val">5.4</div></div></div>
+        <div class="bar"><div class="when">신경망</div><div class="track"><div class="fill" style="width:258px"></div><div class="val">5.33</div></div></div>
+        <div class="bar"><div class="when">두 모델 평균</div><div class="track"><div class="fill" style="width:249px"></div><div class="val">5.14</div></div></div>
+      </div>
+      <p class="mini" style="margin-top:14px">수업용 데이터, 강사 맥(CPU)에서 측정. 실행마다 조금씩 달라질 수 있음.</p>
+      <div class="punch" style="margin-top:16px; font-size:17.5px">딥러닝이 늘 이기는 건 아닙니다. <strong>표 데이터는 트리와 비슷</strong>하고, 둘을 합치면 더 좋아집니다.</div>
+    </div>
+  </div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide divider">
+  <div class="part">2교시</div>
+  <h2>임베딩과 벡터 검색</h2>
+  <p class="lede">글의 뜻을 숫자 목록(벡터)으로 바꾸면, 단어가 달라도 뜻이 비슷한 글을 찾을 수 있습니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>임베딩: 뜻을 숫자로</h2>
+  <div class="cols3" style="margin-top:34px">
+    <div><h3>뜻이 가까우면 숫자도 가깝다</h3><p>"요금이 비싼 시간"과 "최대부하 단가"는 같은 단어가 없어도 가깝습니다.</p></div>
+    <div><h3>키워드 검색과 다르다</h3><p>키워드 검색은 글자가 같아야 찾습니다. 임베딩은 표현이 달라도 찾습니다.</p></div>
+    <div><h3>한국어 모델이 중요</h3><p>bge-m3(Ollama)는 한국어를 지원하는 임베딩 모델입니다. 노트북에서 무료로 돕니다.</p></div>
+  </div>
+  <div class="punch">임베딩은 <strong>찾기</strong>를 잘하는 것이지, 답을 쓰지는 않습니다. 답은 다음 교시의 RAG에서 LLM이 씁니다.</div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>저장은 어디에: 원본은 S3, 벡터는 PostgreSQL</h2>
+  <div class="pipe" style="margin-top:20px">
+    <div class="lab">구조</div>
+    <div><b>문서</b>요금 규정, 설비 매뉴얼, 절감 가이드, 역률 지침</div>
+    <div><b>S3</b>원본 파일 보관 (수업: Floci 로컬 S3)</div>
+    <div><b>조각내기 + 임베딩</b>문서 4개 → 27조각, 0.7초</div>
+    <div><b>PostgreSQL + pgvector</b>벡터 저장, 가까운 순 검색</div>
+  </div>
+  <table class="tbl compact" style="margin-top:24px; font-size:17px">
+    <thead><tr><th>무엇</th><th>수업(로컬)</th><th>배포</th></tr></thead>
+    <tbody>
+      <tr><td>원본 파일</td><td>S3 (Floci)</td><td>S3</td></tr>
+      <tr><td>벡터</td><td>Docker PostgreSQL + pgvector (5433번)</td><td>Neon (pgvector 지원)</td></tr>
+      <tr><td>임베딩 모델</td><td>Ollama bge-m3</td><td>API 임베딩으로 교체 가능</td></tr>
+    </tbody>
+  </table>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide divider">
+  <div class="part">3교시</div>
+  <h2>RAG: 찾아서 보여 주고 답하게</h2>
+  <p class="lede">LLM은 우리 공장 문서를 모릅니다. 질문과 관련된 문서 조각을 찾아 함께 주면, 문서에 근거해서 답합니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>RAG 없이 vs RAG로 (실제 실행 결과)</h2>
+  <div class="split">
+    <div class="later">
+      <h3>RAG 없이</h3>
+      <ul class="plain">
+        <li>"3호기 역률 문제의 원인은?"</li>
+        <li>없는 사고를 지어냄<span>"2023년 5월 16일 …"</span></li>
+        <li>근거 없음<span>사실인지 확인할 수 없음</span></li>
+      </ul>
+    </div>
+    <div class="now">
+      <h3>RAG로</h3>
+      <ul class="plain">
+        <li>문서 조각을 찾아 함께 전달</li>
+        <li>문서대로 답함<span>"86% → 68%, 진상 콘덴서 이상"</span></li>
+        <li>근거 번호 표시<span>자료에 없는 질문엔 "자료에 없습니다"</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="punch" style="margin-top:20px">RAG의 핵심은 <strong>근거를 붙이고, 없으면 없다고 말하게</strong> 하는 것입니다.</div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide divider">
+  <div class="part">4·5교시</div>
+  <h2>멀티에이전트</h2>
+  <p class="lede">에이전트 = LLM + 도구 + 반복. 한 에이전트에 모든 일을 맡기지 않고, 전문가 여럿과 지휘자로 나눕니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>공장 에너지 분석 팀</h2>
+  <div class="pipe" style="margin-top:20px">
+    <div class="lab">팀</div>
+    <div><b>질문</b>"분쇄기(1)가 이상한 것 같아. 조치까지 알려 줘"</div>
+    <div><b>지휘자</b>누구에게 맡길지 고름 (라우팅)</div>
+    <div><b>전문가들</b>사용량 분석가 · 설비 진단가 · 문서 담당</div>
+    <div><b>팀 리포트</b>결과를 모아 원인과 조치를 정리</div>
+  </div>
+  <table class="tbl compact" style="margin-top:24px; font-size:17px">
+    <thead><tr><th>전문가</th><th>쓰는 도구</th><th>답하는 것</th></tr></thead>
+    <tbody>
+      <tr><td>사용량 분석가</td><td>사용량·요금 도구</td><td>어느 설비가 언제 얼마나</td></tr>
+      <tr><td>설비 진단가</td><td>이상탐지·추세 도구 (2일차 방법)</td><td>평소와 다른 점, 마모 추세</td></tr>
+      <tr><td>문서 담당</td><td>RAG 검색 도구 (오전 실습)</td><td>매뉴얼의 점검·조치 방법</td></tr>
+    </tbody>
+  </table>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>작은 모델로 팀을 돌려 보며 겪은 일</h2>
+  <ul class="events" style="margin-top:28px">
+    <li><b>숫자를 지어낸다</b><span>도구를 안 부르고 그럴듯한 숫자를 말했습니다. 처음엔 반드시 도구를 쓰고, 숫자는 도구 결과에 있는 것만 쓰도록 코드로 막았습니다.</span></li>
+    <li><b>라우팅을 틀린다</b><span>"역률 90% 미만이면 요금이 어떻게 돼?"를 문서 담당에게 보내지 않았습니다.</span></li>
+    <li><b>해석이 과하다</b><span>z-점수 0.6(평소 범위)을 "심각한 이상"이라고 했습니다.</span></li>
+    <li class="key"><b>그래서</b><span>숫자는 코드가, 판단 근거는 도구 결과로. 중요한 판단은 큰 모델(Gemini)로, 반복되는 판단은 다음 교시의 증류로.</span></li>
+  </ul>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide divider">
+  <div class="part">6교시</div>
+  <h2>증류: 큰 모델의 판단을 작은 모델에</h2>
+  <p class="lede">지휘자가 매번 LLM으로 '누구에게 맡길지' 고르면 느리고 비쌉니다. 큰 모델(스승)의 판단을 모아 작은 모델(제자)에게 가르칩니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>증류의 세 단계</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1fr; gap:56px; margin-top:26px; flex:none">
+    <div class="steps" style="gap:16px">
+      <div><div class="n">1</div><div><b>질문 모으기</b><span>템플릿으로 다양한 질문 234개 생성</span></div></div>
+      <div><div class="n">2</div><div><b>스승이 답 달기</b><span>LLM 지휘자가 "누구에게 맡길지" 판단 (미리 만들어 둠)</span></div></div>
+      <div><div class="n">3</div><div><b>제자 학습</b><span>임베딩 + 작은 분류기 (CPU로 수 초)</span></div></div>
+      <div><div class="n">4</div><div><b>비교</b><span>스승과 같은 판단 비율, 속도, 크기</span></div></div>
+    </div>
+    <div>
+      <h3 style="font-size:21px; color:var(--ink)">제자가 얻는 것</h3>
+      <ul class="plain" style="gap:12px; margin-top:16px">
+        <li style="font-size:19px"><strong>속도</strong><span>판단 0.56초 → 0.018초</span></li>
+        <li style="font-size:19px"><strong>크기</strong><span>분류기 숫자 3,075개</span></li>
+        <li style="font-size:19px"><strong>비용</strong><span>LLM 호출 없이 판단</span></li>
+      </ul>
+    </div>
+  </div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>제자는 스승을 얼마나 따라 하나 <span style="font-size:26px; color:var(--muted); font-weight:500">노트북 3-6</span></h2>
+  <div class="cols" style="grid-template-columns: 1fr 1fr; gap:56px; margin-top:26px">
+    <div class="steps" style="gap:16px">
+      <div><div class="n">1</div><div><b>본 유형</b><span>학습 때 본 질문 틀</span></div></div>
+      <div><div class="n">2</div><div><b>처음 보는 유형</b><span>다른 말투·질문 틀</span></div></div>
+      <div><div class="n">3</div><div><b>임베딩 제자</b><span>뜻으로 배워 처음 보는 말투에도 조금 강함</span></div></div>
+      <div><div class="n">4</div><div><b>더 잘하려면</b><span>질문을 더 다양하게, 또는 LoRA(심화)</span></div></div>
+    </div>
+    <div>
+      <h3 style="font-size:21px; color:var(--ink)">스승과 같은 판단을 한 비율 (%)</h3>
+      <div class="bars sm" style="margin-top:16px">
+        <div class="bar"><div class="when">학습 전 (본 유형)</div><div class="track"><div class="fill" style="width:162px; background:var(--rule)"></div><div class="val">45</div></div></div>
+        <div class="bar"><div class="when">TF-IDF 제자 (본 유형)</div><div class="track"><div class="fill" style="width:278px"></div><div class="val">77</div></div></div>
+        <div class="bar"><div class="when">임베딩 제자 (본 유형)</div><div class="track"><div class="fill" style="width:300px"></div><div class="val">83</div></div></div>
+        <div class="bar"><div class="when">임베딩 제자 (처음 보는 유형)</div><div class="track"><div class="fill" style="width:155px"></div><div class="val">43</div></div></div>
+      </div>
+      <p class="mini" style="margin-top:14px">수업용 질문 234개, 스승은 강사 맥 gemma3:4b. 실행마다 달라질 수 있음.</p>
+      <div class="punch" style="margin-top:16px; font-size:17.5px">본 유형은 잘 따라 하지만 <strong>처음 보는 말투에는 아직 약합니다.</strong> 학습 자료의 다양성이 제자의 실력을 정합니다.</div>
+    </div>
+  </div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>더 하고 싶다면: 작은 LLM을 직접 증류 (선택)</h2>
+  <div class="cols3" style="margin-top:34px">
+    <div><h3>Google Colab · Kaggle</h3><p>무료 GPU로 0.5B~1B급 작은 LLM을 LoRA로 학습합니다. 가장 쉬운 방법.</p></div>
+    <div><h3>AWS EC2 GPU</h3><p>시간당 약 1달러 안팎. 실제 회사 방식. 끝나면 반드시 인스턴스를 꺼야 합니다.</p></div>
+    <div><h3>순서는 같다</h3><p>학습 자료 옮기기 → 모델 고르기 → LoRA → 정답률·속도 비교 → 환경 끄기</p></div>
+  </div>
+  <div class="punch">원본 공장 데이터는 올리지 않고, <strong>스승이 만든 학습 자료(질문 → 정답)</strong>만 옮깁니다.</div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>오늘 기억할 세 가지</h2>
+  <div class="cols3" style="margin-top:40px">
+    <div><h3>임베딩으로 찾고, RAG로 답한다</h3><p>뜻으로 찾은 문서를 함께 주면 LLM이 근거를 대며 답합니다. 없으면 없다고.</p></div>
+    <div><h3>에이전트는 팀으로</h3><p>지휘자가 나누고 전문가가 도구로 답합니다. 숫자는 도구 결과만.</p></div>
+    <div><h3>반복되는 판단은 증류로</h3><p>큰 모델의 판단을 작은 모델이 30배 빠르게 따라 합니다.</p></div>
+  </div>
+  <div class="aws" style="margin-top:36px"><b>연휴 동안 (선택)</b><span>환경을 못 끝낸 사람은 슬랙으로 연락 주세요. 4일차에는 오늘까지 만든 것을 인터넷 서비스로 배포합니다. Vercel·GitHub 계정을 미리 만들어 두면 좋습니다.</span></div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>출처와 실습에 쓴 것</h2>
+  <ul class="refs">
+    <li>실습 노트북: labs/day3/3_01 ~ 3_06, labs/day3/docker-compose.yml (pgvector 5433, Floci)</li>
+    <li>공통 모듈: labs/common/embed.py, vectordb.py, agents.py, distill.py</li>
+    <li>RAG 문서: labs/data/docs (수업용 가상 문서)</li>
+    <li>pgvector<br><a href="https://github.com/pgvector/pgvector" target="_blank" rel="noopener">github.com/pgvector/pgvector</a></li>
+    <li>BGE-M3 (Ollama)<br><a href="https://ollama.com/library/bge-m3" target="_blank" rel="noopener">ollama.com/library/bge-m3</a></li>
+    <li>증류 심화: guides/distill-advanced.md</li>
+    <li>수치는 수업용 데이터로 강사 맥(M1 Max, CPU)·gemma3:4b에서 측정</li>
+  </ul>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 3일차</span><span class="pg"></span></footer>
+</section>
+
+</div>
+
+<div id="notepane" hidden></div>
+<div id="help">← → 이동 · N 발표자 노트(새 창) · F 전체화면</div>
+
+<script>
+(() => {
+  const stage = document.getElementById('stage');
+  const slides = [...stage.querySelectorAll('.slide')];
+  const pane = document.getElementById('notepane');
+  const total = slides.length;
+  let i = 0;
+
+  slides.forEach((s, n) => { const pg = s.querySelector('.pg'); if (pg) pg.textContent = `${n + 1} / ${total}`; });
+
+  const narrow = () => window.innerWidth < 720;
+
+  function fit() {
+    document.body.classList.toggle('scroll', narrow());
+    if (narrow()) {
+      const z = (document.body.clientWidth - 32) / 1280;
+      slides.forEach(s => s.style.zoom = z);
+      return;
+    }
+    slides.forEach(s => s.style.zoom = '');
+    const k = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = `translate(-50%, -50%) scale(${k})`;
+  }
+
+  // 발표자 노트는 별도 창에 띄운다. 이 창은 노트북 화면에 두고, 슬라이드 창만 프로젝터로 보낸다.
+  let notesWin = null;
+  const started = Date.now();
+  const titleOf = s => (s?.querySelector('h1, h2')?.textContent || '').replace(/\s+/g, ' ').trim();
+
+  function paint() {
+    if (!notesWin || notesWin.closed) return;
+    const doc = notesWin.document;
+    const min = Math.floor((Date.now() - started) / 60000);
+    doc.getElementById('pos').textContent = `${i + 1} / ${total} · ${min}분 경과`;
+    doc.getElementById('cur').textContent = titleOf(slides[i]) || '(제목 없음)';
+    doc.getElementById('note').textContent = slides[i].dataset.notes || '(노트 없음)';
+    doc.getElementById('next').textContent = i + 1 < total ? '다음: ' + (titleOf(slides[i + 1]) || '(제목 없음)') : '마지막 장';
+  }
+
+  function openNotes() {
+    if (notesWin && !notesWin.closed) { notesWin.focus(); return; }
+    notesWin = window.open('', 'deck-notes', 'width=720,height=560');
+    if (!notesWin) { pane.hidden = !pane.hidden; return; }  // 팝업이 막히면 예전처럼 화면 아래에 표시
+    notesWin.document.write('<!doctype html><meta charset="utf-8"><title>발표자 노트</title>' +
+      '<style>body{margin:0;padding:22px 26px;font:20px/1.7 "Apple SD Gothic Neo",sans-serif;background:#14171C;color:#EDEFF3}' +
+      '#pos{font-size:15px;color:#9AA3B2}#cur{font-size:24px;font-weight:700;margin:6px 0 14px;color:#fff}' +
+      '#note{white-space:pre-wrap}#next{margin-top:20px;padding-top:12px;border-top:1px solid #333A46;font-size:16px;color:#9DB7FF}</style>' +
+      '<div id="pos"></div><div id="cur"></div><div id="note"></div><div id="next"></div>');
+    notesWin.document.close();
+    notesWin.document.addEventListener('keydown', e => {
+      if (['ArrowRight', 'PageDown'].includes(e.key)) show(i + 1);
+      else if (['ArrowLeft', 'PageUp'].includes(e.key)) show(i - 1);
+    });
+    paint();
+  }
+  setInterval(paint, 30000);
+  window.addEventListener('beforeunload', () => notesWin && !notesWin.closed && notesWin.close());
+
+  function show(n) {
+    i = Math.max(0, Math.min(total - 1, n));
+    slides.forEach((s, k) => s.classList.toggle('active', k === i));
+    pane.textContent = slides[i].dataset.notes || '';
+    paint();
+    try { history.replaceState(null, '', '#s' + (i + 1)); } catch (e) {}
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (['ArrowRight', 'PageDown'].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === 'Home') show(0);
+    else if (e.key === 'End') show(total - 1);
+    else if (e.key === 'n' || e.key === 'N') openNotes();
+    else if (e.key === 'f' || e.key === 'F') {
+      const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.();
+      p?.catch?.(() => {});
+    }
+  });
+
+
+  const m = /^#s(\d+)$/.exec(location.hash);
+  show(m ? parseInt(m[1], 10) - 1 : 0);
+  fit();
+  window.addEventListener('resize', fit);
+})();
+</script>
+</body>
+</html>
