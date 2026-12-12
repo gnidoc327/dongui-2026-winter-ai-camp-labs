@@ -289,7 +289,7 @@ if ! command -v ollama >/dev/null 2>&1 && ! ollama_up; then
     warn "Ollama가 없습니다. https://ollama.com/download 에서 설치·실행한 뒤 bash setup.sh 를 다시 실행하세요"
   else
     warn "Ollama가 없습니다. 아래 명령으로 설치한 뒤 bash setup.sh 를 다시 실행하세요 (Ubuntu 비밀번호 필요)"
-    info "curl -fsSL https://ollama.com/install.sh | sh"
+    info "sudo apt install -y zstd && curl -fsSL https://ollama.com/install.sh | sh"
   fi
 else
   if ! ollama_up; then
