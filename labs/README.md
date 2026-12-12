@@ -99,7 +99,10 @@ LLM 답 문장은 실행할 때마다, 그리고 모델(Gemini·Upstage·Ollama)
 |---|---|
 | `setup.sh`가 `❌`로 멈춤 | 메시지대로 고친 뒤 `bash setup.sh` 다시. 안 되면 화면과 `setup.log`를 강사에게 |
 | `SyntaxError`, `No module named ...`, `externally-managed-environment` | `python3`·`pip`로 실행한 것입니다. `uv run ...`으로 실행하거나 노트북은 `.venv` 커널로 |
-| `LLMConfigError: GEMINI_API_KEY ...` | `.env`에 키를 넣거나(가이드 4-2), 키 없이 해 보려면 `.env`의 `LLM_PROVIDER=ollama` |
+| `[안내] ... 로컬 ollama(...)로 대신 답합니다` | 오류가 아닙니다. `.env`에 키가 아직 없어 로컬 모델이 대신 답하는 중. 키를 넣으면(가이드 4-2) 사라집니다 |
+| 그 안내 뒤 `Connection error` | Ollama가 꺼져 있습니다. macOS는 Ollama 앱 실행, Windows는 Ubuntu 창 하나 더 열어 `ollama serve`. 또는 키를 넣기 |
+| `LLMConfigError: GEMINI_API_KEY ...` | `provider="gemini"`처럼 직접 고른 셀입니다. `.env`에 그 키를 넣기(가이드 4-2) |
+| `[안내] ... upstage로 대신 답합니다` | Gemini 키가 없어 Upstage가 답하는 중(이미지는 로컬 모델로). 계속 Upstage를 쓰려면 `.env`의 `LLM_PROVIDER=upstage` |
 | 노트북 셀이 `[*]`에서 오래 멈춤 | 로컬 모델을 처음 부르는 중입니다. 1~2분 기다리기 |
 | `connection refused` (3일차) | `day3` 폴더에서 `docker compose up -d` (Docker Desktop이 켜져 있어야 함) |
 | 그래프 한글이 네모(□)로 나옴 | 셀 맨 위의 `import koreanize_matplotlib`을 먼저 실행 |

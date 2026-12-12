@@ -133,7 +133,7 @@ bash setup.sh
 | 7/7 점검 | `uv run check.py --quick` 결과 출력 → JupyterLab 실행 |
 
 - 처음엔 5~30분 걸립니다(대부분 모델 내려받기). 인터넷이 느리면 `SKIP_MODELS=1 bash setup.sh`로 모델을 건너뛰고 나중에 다시 실행합니다.
-- 7/7 점검에서 Kiro·API 키가 `[실패]`로 나오는 건 3·4단계를 아직 안 해서입니다. 정상입니다.
+- 7/7 점검에서 Kiro·API 키·Docker가 `[실패]`로 나오는 건 3~5단계를 아직 안 해서입니다. 정상입니다.
 - 멈추면 화면의 `❌` 메시지와 같은 폴더의 **`setup.log`** 파일을 강사에게 보여 주세요.
 - Ollama가 없다면 setup.sh가 설치 방법을 알려 줍니다(4-1 참고). 설치 후 `bash setup.sh`를 다시 실행하면 모델을 받습니다.
 
@@ -252,8 +252,10 @@ kiro-cli mcp list         # aws-knowledge, playwright가 보이면 OK
 
 | 노트북 메모리 | 받을 모델 | 크기 |
 |---|---|---|
-| 8GB 이상 | `ollama pull gemma3:4b` | 약 3.3GB |
-| 8GB 미만 | `ollama pull gemma3:1b` (한국어만, 이미지 불가) | 약 0.8GB |
+| macOS 8GB 이상, Windows 16GB 이상(WSL 몫 4GB 이상) | `ollama pull gemma3:4b` | 약 3.3GB |
+| 그보다 작음 | `ollama pull gemma3:1b` (한국어만, 이미지 불가) | 약 0.8GB |
+
+`gemma3:1b`를 쓴다면 `labs/.env`에 `OLLAMA_MODEL=gemma3:1b`를 적어 둡니다(setup.sh는 자동으로 적어 줍니다). 나중에 메모리를 늘려 4b를 쓰게 되면 이 줄을 `OLLAMA_MODEL=`로 비웁니다.
 
 #### 임베딩 모델 받기 (3일차 RAG용, 약 1.2GB)
 
@@ -273,7 +275,7 @@ ollama run gemma3:4b "공장 전력 데이터를 분석할 때 먼저 볼 것을
 |---|---|
 | `could not connect to ollama` (Windows) | Ubuntu 창을 하나 더 열어 `ollama serve`를 실행해 둔 채로 다시 시도 |
 | `could not connect to ollama` (macOS) | Ollama 앱을 실행(메뉴 막대에 라마 아이콘) |
-| 답이 너무 느림 | `gemma3:1b`로 바꾸고, 브라우저 탭과 다른 프로그램을 닫기 |
+| 답이 너무 느림 | `ollama pull gemma3:1b` 후 `labs/.env`에 `OLLAMA_MODEL=gemma3:1b`. 브라우저 탭과 다른 프로그램도 닫기 |
 
 작은 로컬 모델은 빠르고 무료지만 사실을 틀리게 말할 때가 있습니다. 정확한 답이 필요한 리포트·설명은 아래 클라우드 API(Gemini, Upstage)를 씁니다.
 
@@ -291,7 +293,7 @@ ollama run gemma3:4b "공장 전력 데이터를 분석할 때 먼저 볼 것을
 
 ```bash
 cd ~/dongui-2026-winter-ai-camp-labs/labs
-cp .env.example .env
+cp -n .env.example .env     # setup.sh를 했다면 이미 있어서 아무 일도 안 일어납니다(덮어쓰지 않음)
 ```
 
 3. `.env` 파일을 열어 키를 붙여 넣습니다(따옴표 없이).
@@ -421,7 +423,7 @@ kiro --install-extension ms-toolsai.jupyter
 |---|---|
 | 커널 목록에 "Install Python"만 보임 | 화면 아래 **Restricted Mode** 표시가 있으면 2번(제한 모드 끄기)을 하고 Reload Window |
 | 확장을 설치했는데 커널 목록이 비어 있음 | Reload Window |
-| 목록에 `.venv`가 없음 | 터미널에서 `uv sync` 후 Reload Window. 그래도 없으면 `Python: Select Interpreter` → Enter interpreter path → `labs/.venv/bin/python` |
+| 목록에 `.venv`가 없음 | 터미널에서 `uv sync --inexact` 후 Reload Window. 그래도 없으면 `Python: Select Interpreter` → Enter interpreter path → `labs/.venv/bin/python` |
 
 > **Windows**: Kiro IDE는 Windows에, 실습 폴더는 WSL(Ubuntu) 안에 있습니다.
 > - Kiro IDE에서 File → Open Folder → 주소창에 `\\wsl.localhost\Ubuntu\home\내이름\dongui-2026-winter-ai-camp-labs\labs` 를 넣어 엽니다(`내이름`은 Ubuntu 사용자 이름. Ubuntu 창에서 `explorer.exe .`를 치면 지금 폴더가 탐색기로 열려 주소를 복사할 수 있습니다).

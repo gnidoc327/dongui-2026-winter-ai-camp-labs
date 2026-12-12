@@ -8,7 +8,11 @@ source ./_aws_common.sh
 
 echo "지울 것: 함수 $NAME · 저장소 $NAME(있으면) · s3://$BUCKET/$PREFIX"
 aws lambda delete-function-url-config --function-name "$NAME" >/dev/null 2>&1 || true
-aws lambda delete-function --function-name "$NAME" >/dev/null 2>&1 && echo "  함수 지움" || echo "  함수 없음"
+if aws lambda get-function --function-name "$NAME" >/dev/null 2>&1; then
+  aws lambda delete-function --function-name "$NAME" >/dev/null && echo "  함수 지움" || echo "  ⚠️  함수를 못 지웠습니다 (위 오류를 강사에게)"
+else
+  echo "  함수 없음"
+fi
 if aws ecr describe-repositories --repository-names "$NAME" >/dev/null 2>&1; then
   aws ecr delete-repository --repository-name "$NAME" --force >/dev/null && echo "  저장소 지움" || echo "  ⚠️  저장소를 못 지웠습니다 (위 오류를 강사에게)"
 else

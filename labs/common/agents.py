@@ -99,7 +99,8 @@ def forecast_usage(day: str, equipment: str = "") -> dict:
     if past.date.nunique() < 2:
         raise ValueError(f"{day} 이전 4주 데이터가 부족합니다. {DATE_HINT}")
     pred = past.groupby(["date", "hour"]).energy_kwh.sum().groupby("hour").mean().sum()
-    actual = h[h.date == day].energy_kwh.sum()
+    today = h[h.date == day]
+    actual = today.energy_kwh.sum() if today.hour.nunique() >= 20 else 0   # 몇 시간만 있는 날(4/30)은 실제값 비교 안 함
     out = {"예측_kwh": round(float(pred), 1), "방법": f"이전 {past.date.nunique()}주 같은 요일 평균"}
     if actual > 0:
         out.update(실제_kwh=round(float(actual), 1), 오차_퍼센트=round(float(pred / actual - 1) * 100, 1))
@@ -144,6 +145,8 @@ def get_trend(equipment: str, end_day: str, days: int = 14) -> dict:
     total = h[(h.ts >= end - pd.Timedelta(days=int(days))) & (h.ts < end)].groupby("date").active_kw.sum()
     workday = (pd.to_datetime(total.index).dayofweek < 5) & (total > total.median() * 0.5)
     work = daily[daily.index.isin(total.index[workday])]
+    if len(work) < 2:
+        raise ValueError(f"{end_day} 앞 {days}일에 비교할 일하는 날이 부족합니다. {DATE_HINT}")
     first, last = work.iloc[: len(work) // 2].mean(), work.iloc[len(work) // 2:].mean()
     return {"일평균_kW": daily.to_dict(), "비교한_날": f"일하는 날 {len(work)}일 (주말·쉬는 날 뺌)",
             "앞쪽평균": round(first, 2), "뒤쪽평균": round(last, 2),

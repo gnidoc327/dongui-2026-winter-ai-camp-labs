@@ -193,7 +193,7 @@ kiro-cli mcp add --name playwright --command npx --args '["@playwright/mcp@lates
 npx -y playwright install --with-deps chrome       # playwright MCP가 기본으로 쓰는 Chrome과 필요한 라이브러리 설치 (Ubuntu 비밀번호)
 ```
 
-> playwright MCP는 **Google Chrome**을 씁니다. macOS에 Chrome이 없으면 설치해 두세요(https://www.google.com/chrome).
+> playwright MCP는 **Google Chrome**을 씁니다. macOS와 Windows(Kiro IDE용)에 Chrome이 없으면 설치해 두세요(https://www.google.com/chrome). WSL은 위 명령이 설치합니다.
 
 확인: `kiro-cli`로 대화를 시작한 뒤 `/mcp`를 입력하면 연결된 서버와 도구 목록이 나옵니다.
 

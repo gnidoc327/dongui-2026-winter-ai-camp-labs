@@ -80,7 +80,7 @@ export async function GET(request: Request) {
       hint: "Vercel 에서는 Ollama 를 쓸 수 없습니다. LLM_PROVIDER=gemini 와 GOOGLE_GENERATIVE_AI_API_KEY 를 넣고 Redeploy" });
   } else if (!process.env[keyName]) {
     add({ id: "1-3", layer: "설정", title: "LLM 설정", status: "fail", detail: `${provider} · ${keyName} 없음`,
-      hint: `${keyName} 를 ${onVercel ? "Vercel 환경변수" : ".env.local"} 에 넣기 (노트북의 GEMINI_API_KEY 와 이름이 다릅니다)` });
+      hint: `${keyName} 를 ${onVercel ? "Vercel 환경변수" : ".env.local"} 에 넣기${provider === "gemini" ? " (노트북의 GEMINI_API_KEY 와 이름이 다릅니다)" : ""}` });
   } else {
     add({ id: "1-3", layer: "설정", title: "LLM 설정", status: "ok", detail: `${provider} · ${keyName} 있음` });
   }
@@ -98,6 +98,7 @@ export async function GET(request: Request) {
                      : "docker compose ps 로 postgres 가 떠 있는지 확인 (cd day4 && docker compose up -d)" });
   }
   if (dbOk) {
+    const loadHint = onVercel ? "labs 폴더에서 uv run python day4/db/load_to_postgres.py --ask (Neon 주소 붙여 넣기)" : "labs 폴더에서 uv run python day4/db/load_to_postgres.py";
     try {
       const { rows } = await pool.query(
         `SELECT (SELECT count(*) FROM power_hourly)::int AS n, (SELECT count(*) FROM equipment)::int AS eq,
@@ -105,10 +106,10 @@ export async function GET(request: Request) {
       const r = rows[0];
       add({ id: "2-2", layer: "데이터", title: "DB 데이터", status: r.n > 0 ? "ok" : "fail",
         detail: `측정값 ${r.n.toLocaleString()}행 · 설비 ${r.eq}개 · 마지막 ${r.last ?? "-"}`,
-        hint: "labs 폴더에서 DATABASE_URL=\"(주소)\" uv run python day4/db/load_to_postgres.py" });
+        hint: loadHint });
     } catch (e) {
       add({ id: "2-2", layer: "데이터", title: "DB 데이터", status: "fail", detail: errText(e),
-        hint: "표가 없습니다. labs 폴더에서 DATABASE_URL=\"(주소)\" uv run python day4/db/load_to_postgres.py" });
+        hint: `표가 없습니다. ${loadHint}` });
     }
   } else {
     add({ id: "2-2", layer: "데이터", title: "DB 데이터", status: "skip", detail: "DB 연결부터" });
@@ -141,7 +142,7 @@ export async function GET(request: Request) {
     } catch (e) {
       add({ id: "3-1", layer: "모델", title: "예측 서버 호출", status: "fail", detail: errText(e),
         hint: isLocalUrl(predictUrl) ? "Floci 가 켜져 있는지(docker compose ps), deploy_floci.sh 를 다시"
-                                     : "주소를 끝까지 정확히 복사했는지 확인. check_aws.py 로 Lambda 검사" });
+                                     : "주소를 끝까지 정확히 복사했는지 확인. labs 폴더에서 TARGET=aws uv run python day4/lambda/check_aws.py 로 Lambda 검사" });
     }
   }
 

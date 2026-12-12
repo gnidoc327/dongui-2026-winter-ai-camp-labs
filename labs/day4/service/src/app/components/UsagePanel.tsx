@@ -27,8 +27,15 @@ export default function UsagePanel() {
       .then(setData);
   }, [start, end]);
 
+  const dateInputs = (
+    <>
+      <label>시작 <input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
+      <label>끝 <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+    </>
+  );
   if (!data) return <section className="card">불러오는 중...</section>;
-  if (data.error) return <section className="card error">{data.error}</section>;
+  // 오류여도 날짜 칸은 남겨 둔다 (날짜를 지웠다가 다시 고를 수 있게)
+  if (data.error) return <section className="card"><div className="row">{dateInputs}</div><p className="error">{data.error}</p></section>;
 
   // 간단한 선 그래프 (SVG). 차트 라이브러리 없이 그린다.
   const W = 720, H = 200;
@@ -42,8 +49,7 @@ export default function UsagePanel() {
     <section className="card">
       <h2>공장 전체 전력 (1시간 평균, kW)</h2>
       <div className="row">
-        <label>시작 <input type="date" value={start} onChange={(e) => setStart(e.target.value)} /></label>
-        <label>끝 <input type="date" value={end} onChange={(e) => setEnd(e.target.value)} /></label>
+        {dateInputs}
         <span className="muted">총 사용량 {totalKwh.toLocaleString()} kWh · 최대 {max.toFixed(1)} kW</span>
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} className="chart" preserveAspectRatio="none">

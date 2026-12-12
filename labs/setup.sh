@@ -320,6 +320,10 @@ else
           else warn "${m} 내려받기 실패. 인터넷 확인 후 다시 실행하세요"; fi
         fi
       done
+      if [ "${CHAT_MODEL}" = "gemma3:4b" ] && [ -f .env ] && grep -q '^OLLAMA_MODEL=gemma3:1b' .env; then
+        sed -i.bak 's/^OLLAMA_MODEL=.*/OLLAMA_MODEL=/' .env && rm -f .env.bak
+        info "메모리가 넉넉해져 .env 의 OLLAMA_MODEL 을 기본(gemma3:4b)으로 되돌렸습니다"
+      fi
       if [ "${CHAT_MODEL}" = "gemma3:1b" ] && [ -f .env ]; then
         if grep -q '^OLLAMA_MODEL=' .env; then sed -i.bak 's/^OLLAMA_MODEL=.*/OLLAMA_MODEL=gemma3:1b/' .env && rm -f .env.bak
         else echo "OLLAMA_MODEL=gemma3:1b" >> .env; fi

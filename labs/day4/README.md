@@ -190,7 +190,8 @@ Vercel에 올리기 전에, 1절에서 띄운 내 노트북 서비스가 **AWS �
 ```bash
 cd ~/dongui-2026-winter-ai-camp-labs/labs/day4/service
 #   .env.local 의 PREDICT_URL 을 2-2 에서 복사한 AWS 주소로 바꾸기 (Floci 주소는 지우기)
-npm run dev                  # 켜 둔 채로, 터미널을 하나 더 열어서 아래 줄
+#   1절의 npm run dev 가 켜져 있으면 그대로 둡니다(.env.local 을 저장하면 자동 반영). 꺼져 있으면 npm run dev
+#   다른 터미널에서:
 cd ~/dongui-2026-winter-ai-camp-labs/labs/day4/service && npm run check    # 계층별 검사
 ```
 
@@ -270,7 +271,7 @@ npm run check -- https://my-energy-service.vercel.app --llm    # LLM 까지
 | 1-2 `PREDICT_URL` Floci 주소 | `.env.local` 값을 그대로 복사함 | 2-2의 `…on.aws/` 주소로 바꾸고 Redeploy |
 | 1-3 LLM 키 없음 / `ollama` | 키 이름이 다름(`GEMINI_API_KEY`가 아님) | `GOOGLE_GENERATIVE_AI_API_KEY`로 넣고 Redeploy |
 | 2-2 DB 데이터 없음 | Neon에 아직 안 넣음 | 2-5의 4번 (`load_to_postgres.py`) |
-| 3-1 예측 서버 `403` | 주소가 잘렸거나 공개 권한 문제 | 주소를 끝까지 다시 복사, `check_aws.py` 돌려 보기 |
+| 3-1 예측 서버 `403` | 주소가 잘렸거나 공개 권한 문제 | 주소를 끝까지 다시 복사, labs 폴더에서 `TARGET=aws uv run python day4/lambda/check_aws.py` |
 | 5-1 LLM `API key not valid` | 키가 틀림 또는 폐기됨 | 새 키로 바꾸고 Redeploy |
 | `npm run check`가 `401`/`403` | 미리보기 주소(`…-git-…vercel.app`)는 Vercel 로그인이 막음 | Production 주소(`프로젝트이름.vercel.app`)로 검사 |
 | `npm run check`가 `404` | `/check`가 없는 예전 코드가 배포됨 | `git push` 했는지, Vercel 배포가 끝났는지 |
@@ -308,13 +309,13 @@ Specs를 처음 써 본다면 [`specs-example/`](specs-example/)의 예시(드�
 |---|---|
 | 화면에 "DB에 연결하지 못했습니다" | labs 폴더에서 `(cd day4 && docker compose ps)` 로 postgres 가 떠 있는지, `load_to_postgres.py` 를 돌렸는지 |
 | "PREDICT_URL 이 설정되지 않았습니다" | `.env.local` 에 PREDICT_URL 넣고 `npm run dev` 다시 실행 |
-| 예측 서버 오류 / 연결 실패 | `uv run python day4/lambda/check_aws.py` 로 어디가 문제인지 확인. 대개 Floci 를 껐다 켜서 함수가 사라진 것 → `bash day4/lambda/deploy_floci.sh` 다시 |
+| 예측 서버 오류 / 연결 실패 | Floci: `uv run python day4/lambda/check_aws.py` (대개 Floci 를 껐다 켜서 함수가 사라진 것 → `bash day4/lambda/deploy_floci.sh` 다시). AWS: `TARGET=aws uv run python day4/lambda/check_aws.py` |
 | 어디가 안 되는지 모르겠음 | 서비스는 `npm run check` 또는 `/check`, 예측 서버는 `check_aws.py`. **처음 나온 ❌부터** 고치기 |
 | `deploy_aws.sh` 가 "내 이름이 없습니다" | `STUDENT=s07 bash day4/lambda/deploy_aws.sh` (강사가 정해 준 이름) |
 | 챗봇 "API_KEY 가 없습니다" | `.env.local` 에 키 넣기, 또는 `LLM_PROVIDER=ollama` (로컬만) |
 | `docker compose up -d`에서 `port is already allocated` | 3일차 것이 켜져 있습니다. labs 폴더에서 `(cd day3 && docker compose down)` 후 다시 |
 | `git push`에서 아이디·비밀번호를 물음 | `gh auth login`을 먼저 하고 다시 (GitHub 비밀번호로는 push가 안 됩니다) |
-| 예측 아래 "모델: image" | Lambda가 S3에서 모델을 못 받아 이미지 안의 모델을 쓰는 중(예측은 됨). `bash day4/lambda/deploy_floci.sh` 다시 |
+| 예측 아래 "모델: image" | Lambda가 S3에서 모델을 못 받아 이미지 안의 모델을 쓰는 중(예측은 됨). Floci는 `bash day4/lambda/deploy_floci.sh`, AWS는 `TARGET=aws uv run python day4/lambda/check_aws.py`의 4·5번 확인 후 `bash day4/lambda/deploy_aws.sh` |
 | 다시 배포했는데 예전 코드로 돎 | 배포 스크립트가 매번 새 이미지 태그를 쓰는지 확인 (`... :20261212-...`) |
 | `docker push` 실패 (HTTPS 오류) | Floci 를 이 폴더의 docker-compose 로 띄웠는지 확인 (`FLOCI_SERVICES_ECR_URI_STYLE=path` 필요) |
 

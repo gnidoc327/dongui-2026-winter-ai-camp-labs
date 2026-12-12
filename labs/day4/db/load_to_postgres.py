@@ -23,7 +23,9 @@ from common.data import load_equipment, load_power  # noqa: E402
 URL = os.environ.get("DATABASE_URL", "postgresql://app:app@localhost:5432/factory")
 if "--ask" in sys.argv:
     import getpass
-    URL = getpass.getpass("DATABASE_URL 붙여 넣기 (화면에 안 보임) 후 Enter: ").strip().strip('"').strip("'") or URL
+    URL = getpass.getpass("DATABASE_URL 붙여 넣기 (화면에 안 보임) 후 Enter: ").strip().strip('"').strip("'")
+    if not URL.startswith("postgres"):
+        sys.exit("❌ 주소가 비었거나 postgresql:// 로 시작하지 않습니다. Vercel 의 DATABASE_URL 값을 다시 복사해 붙여 넣으세요.")
 COLS = ["equipment_id", "ts", "active_kw", "peak_kw", "energy_kwh", "power_factor",
         "reactive_kvar", "voltage_v", "current_a"]
 

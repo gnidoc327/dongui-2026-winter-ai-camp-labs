@@ -4,7 +4,8 @@
 예측 요금·탄소를 실제와 비교한다.
 
 2-4 노트북과 다른 점: 2-4는 직전 값(1시간 전, 어제)을 쓰는 "1시간 앞" 예측이다. 한 달 앞을 미리 볼 때는
-그 값들이 아직 없으므로, 여기서는 미리 아는 것(시각·요일·공휴일)만으로 예측한다. 그래서 오차가 2-4보다 크다.
+그 값들이 아직 없으므로, 여기서는 미리 아는 것(시각·요일·공휴일)만으로 예측한다. 대신 최근 몇 주만 배워
+(겨울→봄 계절 변화를 덜 탐) 4월 오차는 2-4와 비슷하다. 전체 기간으로 배우면 오차가 커진다(16주 6.48kW).
 
 실행:  cd labs && uv run python examples/02_forecast/app.py
 """
@@ -42,7 +43,7 @@ def forecast(source: str, split: str, days: int, weeks: int = 4):
         split_ts = pd.Timestamp(split)
     except ValueError:
         raise gr.Error("예측 시작일은 2025-04-01 처럼 적어 주세요.") from None
-    # 최근 몇 주로만 배운다: 겨울→봄처럼 계절이 바뀌면 오래된 데이터가 오히려 방해 (강사 맥: 4주 5.14kW, 전체 6.40kW)
+    # 최근 몇 주로만 배운다: 겨울→봄처럼 계절이 바뀌면 오래된 데이터가 오히려 방해 (강사 맥 4월: 4주 5.14kW, 16주 6.48kW)
     train = d[(d.index < split_ts) & (d.index >= split_ts - pd.Timedelta(weeks=int(weeks)))]
     test = d[(d.index >= split_ts) & (d.index < split_ts + pd.Timedelta(days=int(days)))]
     if len(train) < 24 * 7 or test.empty:
@@ -61,13 +62,14 @@ def forecast(source: str, split: str, days: int, weeks: int = 4):
     fig, ax = plt.subplots(figsize=(10, 3.5))
     ax.plot(test.y, label="실제", lw=1.5)
     ax.plot(pred, label="예측(트리 모델)", lw=1)
-    ax.set_title(f"공장 전체 전력: {split}부터 {days}일 예측"); ax.set_ylabel("kW"); ax.legend()
+    n_days = test.index.normalize().nunique()   # 데이터 끝(4/30)에서 잘리면 고른 일수보다 짧다
+    ax.set_title(f"공장 전체 전력: {split}부터 {n_days}일 예측"); ax.set_ylabel("kW"); ax.legend()
     fig.tight_layout()
 
     est = add_cost(pd.DataFrame({"ts": pred.index, "energy_kwh": pred.values}))
     real = add_cost(pd.DataFrame({"ts": test.index, "energy_kwh": test.y.values}))
     report = (
-        f"### 예측 결과 ({days}일)\n"
+        f"### 예측 결과 ({n_days}일{' — 데이터가 4/30에서 끝나 짧아짐' if n_days < int(days) else ''})\n"
         f"| 항목 | 예측 | 실제 |\n|---|---|---|\n"
         f"| 사용량 (kWh) | {est.energy_kwh.sum():,.0f} | {real.energy_kwh.sum():,.0f} |\n"
         f"| 요금 (만 원) | {est.cost_krw.sum() / 1e4:,.0f} | {real.cost_krw.sum() / 1e4:,.0f} |\n"

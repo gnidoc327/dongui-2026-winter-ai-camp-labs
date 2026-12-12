@@ -445,7 +445,8 @@ def check_cp4(rep: Report, ram_gb: float | None, quick: bool, kind: str = "") ->
     rep.section("4단계", "LLM (Ollama·Upstage·Gemini)")
     # setup.sh 와 같은 기준 (macOS 8GB 미만, WSL 몫 4GB 미만이면 작은 모델). .env 의 OLLAMA_MODEL 이 있으면 그것
     from common import llm  # noqa: PLC0415
-    small = (ram_gb or 0) < (7.5 if kind == "mac" else 3.5)
+    llm.load_env()   # setup.sh 가 .env 에 적어 둔 OLLAMA_MODEL 을 읽기 위해
+    small = int(ram_gb or 0) < (8 if kind == "mac" else 4)   # setup.sh 와 같은 기준(정수로 내림)
     want = llm.ollama_model() if os.environ.get("OLLAMA_MODEL", "").strip() else (MODEL_SMALL if small else MODEL_BIG)
 
     code, out = run(["ollama", "--version"])
