@@ -15,21 +15,26 @@ HERE = Path(__file__).resolve().parent
 
 
 def load_model():
-    """모델 읽기. MODEL_BUCKET 이 있으면 S3의 models/ 에서 받고, 안 되면 이미지에 넣어 둔 모델을 쓴다.
+    """모델 읽기. MODEL_BUCKET 이 있으면 S3의 MODEL_PREFIX(기본 models/) 에서 받고, 안 되면 이미지에 넣어 둔 모델을 쓴다.
+
+    여러 학생이 한 버킷을 같이 쓰면 MODEL_PREFIX 를 models/s07/ 처럼 학생마다 다르게 둔다.
 
     모델을 S3에 두면, 다시 학습했을 때 이미지를 새로 만들지 않고 S3에 올리기만 하면 된다.
     """
     bucket = os.environ.get("MODEL_BUCKET")
+    prefix = os.environ.get("MODEL_PREFIX", "models/")
     if bucket:
         try:
             import boto3  # Lambda 기본 이미지에 들어 있음
             s3 = boto3.client("s3", endpoint_url=os.environ.get("S3_ENDPOINT_URL") or None)
             for name in ("model.joblib", "model_info.json"):
-                s3.download_file(bucket, f"models/{name}", f"/tmp/{name}")
+                s3.download_file(bucket, f"{prefix}{name}", f"/tmp/{name}")
             info = json.loads(Path("/tmp/model_info.json").read_text(encoding="utf-8"))
-            return joblib.load("/tmp/model.joblib"), {**info, "source": f"s3://{bucket}/models/"}
+            return joblib.load("/tmp/model.joblib"), {**info, "source": f"s3://{bucket}/{prefix}"}
         except Exception as e:  # noqa: BLE001 — S3가 안 되면 이미지 안의 모델로 계속 동작
             print(f"S3에서 모델을 받지 못해 이미지 안의 모델을 씁니다: {e}")
+            info = json.loads((HERE / "model_info.json").read_text(encoding="utf-8"))
+            return joblib.load(HERE / "model.joblib"), {**info, "source": "image", "s3_error": str(e)[:200]}
     info = json.loads((HERE / "model_info.json").read_text(encoding="utf-8"))
     return joblib.load(HERE / "model.joblib"), {**info, "source": "image"}
 

@@ -62,13 +62,14 @@ cd ~/dongui-2026-winter-ai-camp-labs/labs
 (cd day4 && docker compose up -d)           # PostgreSQL + Floci 실행
 uv run python day4/db/load_to_postgres.py   # DB에 넣기 (약 4초)
 bash day4/lambda/deploy_floci.sh            # 예측 모델 Lambda 배포 (처음 2~3분, 다음부터 약 13초)
-#   → 마지막에 나오는 PREDICT_URL=... 줄을 복사
+uv run python day4/lambda/check_aws.py      # 예측 서버 검사 → 전부 ✅ 면 마지막 PREDICT_URL=... 줄을 복사
 
 cd day4/service
 cp .env.example .env.local                  # 설정 파일 만들기
 #   .env.local 을 열어 PREDICT_URL 과 LLM 키를 넣는다 (키가 없으면 LLM_PROVIDER=ollama)
 npm install
 npm run dev                                 # http://localhost:3000
+npm run check                               # (다른 터미널에서) 설정·DB·예측·LLM 계층별 검사
 ```
 
 > **Gemini 키 이름 주의**: 노트북(`labs/.env`)에서는 `GEMINI_API_KEY`, 이 서비스(`.env.local`, Vercel)에서는 **`GOOGLE_GENERATIVE_AI_API_KEY`** 입니다. 값은 같은 키를 넣습니다.
@@ -81,6 +82,7 @@ npm run dev                                 # http://localhost:3000
 | 사용량 예측 | "예측하기" → 예측 kW 와 실제 kW (2025-04-09 14시: 예측 121.8, 실제 126.8) |
 | 예측 아래 "모델:" 줄 | `s3://power-models/models/` (S3에서 모델을 받음) |
 | 에너지 도우미 | "지난주 전기를 가장 많이 쓴 설비는?" → 표와 같은 답 |
+| http://localhost:3000/check | 계층별 검사가 모두 ✅ (LLM은 "LLM까지 검사" 버튼) |
 
 ### 1-1. 모델만 바꾸기: S3 연동 (약 1분)
 
@@ -102,7 +104,108 @@ bash day4/lambda/update_model.sh                # 원래 설정으로 되돌리�
 
 ## 2. 인터넷에 배포하기
 
-### 2-1. GitHub에 올리기
+순서가 중요합니다. **AWS(예측 서버) → 검사 → 내 노트북에서 AWS에 붙여 테스트 → Vercel** 순서로 갑니다.
+한 단계씩 검사를 통과한 뒤 다음으로 넘어가면, 안 될 때 어디가 문제인지 바로 압니다.
+
+```
+ 2-1 AWS에 예측 서버 올리기 ──▶ 2-2 AWS 검사 (check_aws.py)
+                                      │ 전부 ✅
+ 2-3 내 노트북 서비스 + AWS 예측 서버 ──▶ 검사 (/check, npm run check)
+                                      │ 전부 ✅
+ 2-4 GitHub ─▶ 2-5 Vercel + DB ─▶ 2-6 환경변수 ─▶ 2-7 Vercel 검사 (/check, npm run check -- 주소)
+```
+
+### AWS 계정은 다 같이 씁니다
+
+과정 AWS 계정 하나를 수강생 모두가 같이 씁니다. 그래서 **내 자원에는 강사가 정해 준 내 이름(예: `s07`)이 붙습니다.**
+
+| 무엇 | 이름 | 누가 만드나 |
+|---|---|---|
+| 내 예측 함수 | `power-predict-s07` | 나 (`deploy_aws.sh`) |
+| 내 모델 파일 | `s3://power-predict-models-…/models/s07/` | 나 |
+| 모델 파일 버킷, 실행 역할, 공용 이미지 | `power-predict-models-…`, `power-predict-lambda-role`, `power-predict:course-arm64` | 강사 (수업 전에 미리) |
+
+- Docker 이미지(약 1.3GB)는 강사가 한 번만 올려 두고 다 같이 씁니다. 30명이 각자 올리면 강의실 인터넷이 멈춥니다. 이미지를 만들고 올리는 과정은 1절의 Floci에서 이미 해 봤습니다.
+- **남의 함수·파일은 건드리지 않습니다.** 스크립트도 내 이름이 붙은 것만 만들고 지웁니다.
+- 동시에 부를 수 있는 함수 개수에는 계정 전체 한도가 있습니다. 수업 중 `429`나 `TooManyRequests`가 나오면 잠시 뒤 다시 하고, 계속되면 강사에게 알려 주세요.
+
+### 2-1. AWS에 예측 서버 올리기 (약 2분)
+
+먼저 AWS 로그인. 강사가 알려 준 방법으로 합니다(`aws configure` 또는 `aws sso login`). 키는 채팅·슬랙에 붙여 넣지 않습니다.
+
+```bash
+aws sts get-caller-identity               # 계정 번호가 나오면 로그인 된 것
+cd ~/dongui-2026-winter-ai-camp-labs/labs
+STUDENT=s07 bash day4/lambda/deploy_aws.sh   # s07 자리에 내 이름. 다음부터는 STUDENT= 생략 가능
+```
+
+스크립트가 하는 일: 모델 파일을 S3의 내 폴더에 올림 → 공용 이미지로 내 Lambda 함수를 만듦 → 함수 URL을 엶 → **바로 검사(2-2)까지** 돌림.
+
+- `app.py`를 고쳐서 내 이미지를 쓰고 싶으면 `BUILD=1 bash day4/lambda/deploy_aws.sh` (처음 3~5분. 내 이름의 저장소에 올라감).
+- 모델만 다시 학습해서 바꾸려면 `TARGET=aws bash day4/lambda/update_model.sh` (이미지는 그대로, 약 1분).
+- Kiro Powers(MCP)를 연결했다면 Kiro에게 "power-predict-s07 Lambda 함수의 상태와 함수 URL 을 알려 줘"처럼 물어볼 수 있습니다.
+
+### 2-2. AWS 검사
+
+`deploy_aws.sh` 마지막에 자동으로 돌지만, 언제든 따로 돌릴 수 있습니다.
+
+```bash
+TARGET=aws uv run python day4/lambda/check_aws.py
+```
+
+```
+✅ 1 로그인 — 계정 1234… · s07
+✅ 2 Lambda 함수 — 상태 Active/Successful · arm64 · 메모리 1024MB · 제한 30초
+✅ 3 이미지 — power-predict:course-arm64
+✅ 4 S3 모델 파일 — s3://power-predict-models-…/models/s07/
+✅ 5 역할 권한(S3 읽기) — power-predict-lambda-role: allowed
+✅ 6 직접 호출 — 예측 121.82 kW · 오차(MAE) 5.6 · 학습 …
+✅ 6-1 모델 출처 — s3://power-predict-models-…/models/s07/
+✅ 7 함수 URL 설정 — https://….lambda-url.ap-northeast-2.on.aws/ · 인증 NONE
+✅ 8 함수 URL 호출 (인터넷에서처럼) — HTTP 200
+✅ 9 잘못된 입력 거르기 — HTTP 400 (400 이 정상)
+✅ 10 동시 실행 한도 — 계정 전체 …개
+
+PREDICT_URL=https://….lambda-url.ap-northeast-2.on.aws/     ← 이 줄을 복사
+```
+
+❌가 나오면 **위에서 처음 나온 ❌부터** 고칩니다. 줄마다 "고치는 법"이 같이 나옵니다.
+
+| 처음 ❌ | 뜻 | 고치는 법 |
+|---|---|---|
+| 1 로그인 | AWS에 로그인이 안 됨 | `aws configure` 또는 `aws sso login` 후 `aws sts get-caller-identity` |
+| 2 Lambda 함수 | 내 함수가 없거나 아직 준비 중 | 1~2분 뒤 다시. 계속이면 `deploy_aws.sh` 다시 |
+| 4 S3 모델 파일 | 내 폴더에 모델이 없음 | `deploy_aws.sh` 다시. 권한 오류면 강사에게 |
+| 5 역할 권한 | 함수가 S3를 읽을 수 없음 | 강사에게 (공용 역할 권한) |
+| 6 직접 호출 | 함수 안에서 오류 | 같이 나온 로그를 보고, `app.py`를 고쳤다면 되돌리거나 `BUILD=1`로 다시 |
+| 6-1 모델 출처 ⚠️ `image` | 예측은 되지만 S3 모델을 못 읽음 | 4·5번 확인. 이대로면 `update_model.sh`로 바꾼 모델이 반영되지 않음 |
+| 8 함수 URL 호출 `403` | 공개 호출 권한이 빠짐 | `deploy_aws.sh` 다시, 계속이면 강사에게 |
+| 6·8 `429` / `TooManyRequests` | 계정 전체 동시 실행 한도 초과 | 잠시 뒤 다시, 계속이면 강사에게 |
+
+### 2-3. 내 노트북 서비스를 AWS 예측 서버에 붙여 테스트
+
+Vercel에 올리기 전에, 1절에서 띄운 내 노트북 서비스가 **AWS 예측 서버**를 부르게 바꿔서 확인합니다.
+
+```bash
+cd ~/dongui-2026-winter-ai-camp-labs/labs/day4/service
+#   .env.local 의 PREDICT_URL 을 2-2 에서 복사한 AWS 주소로 바꾸기 (Floci 주소는 지우기)
+npm run dev                  # 켜 둔 채로, 터미널을 하나 더 열어서
+npm run check                # 계층별 검사
+```
+
+브라우저로 http://localhost:3000/check 를 열어도 같은 검사를 봅니다. **LLM까지 검사** 버튼은 LLM을 실제로 한 번 부릅니다.
+
+| 번호 | 검사 | 보는 것 |
+|---|---|---|
+| 1-1~1-3 | 설정 | `DATABASE_URL`, `PREDICT_URL`, LLM 키가 있는지 (값은 보여 주지 않음) |
+| 2-1~2-2 | 데이터 | DB 연결, 표와 행 수 (로컬 46,813행) |
+| 3-1~3-2 | 모델 | 예측 서버 호출, 모델을 S3에서 읽었는지 |
+| 4-1 | 전체 | 화면의 "예측하기"와 같은 길: DB → 피처 → Lambda (2025-04-09 14시: 예측 121.8, 실제 126.8) |
+| 5-1 | LLM | `--llm` 또는 버튼을 눌렀을 때만 실제 호출 |
+
+`3-2 모델 출처`가 `s3://power-predict-models-…/models/s07/`이면 AWS 예측 서버에 붙은 것입니다. 화면에서 "예측하기"를 눌러 봐도 됩니다.
+
+### 2-4. GitHub에 올리기
 
 `service` 폴더를 **내 프로젝트 폴더로 복사해** 나만의 비공개 저장소로 올립니다. 이후 미니 프로젝트도 이 폴더에서 합니다.
 
@@ -123,51 +226,62 @@ gh repo create my-energy-service --private --source=. --push
 - `.env.local`, `node_modules`는 올라가지 않습니다(`.gitignore`). **키가 GitHub에 올라가면 바로 폐기하고 새로 발급**하세요.
 - Kiro에게 "이 폴더를 GitHub 비공개 저장소로 올려 줘"라고 시켜도 됩니다(`gh auth login`은 먼저 해 둡니다).
 
-### 2-2. Vercel에서 가져오기
+### 2-5. Vercel에서 가져오고 DB 만들기
 
 1. https://vercel.com 에 GitHub 계정으로 가입(Hobby, 무료) → **Add New → Project** → 방금 만든 저장소 **Import**.
-2. Framework는 Next.js로 자동 인식됩니다. Root Directory는 그대로(`./`) 두고 **Deploy**.
-
-### 2-3. DB 만들기 (Vercel 안에서, 따로 가입 없음)
-
-1. Vercel 프로젝트 → **Storage** → **Create Database** → **Neon**(Postgres) → 무료 플랜으로 만들고 프로젝트에 연결.
-2. 연결하면 `DATABASE_URL` 환경변수가 자동으로 들어갑니다. Vercel 프로젝트 Settings → Environment Variables 에서 값을 복사해 둡니다.
-3. 내 노트북에서 Neon 에 데이터를 넣습니다.
+2. Framework는 Next.js로 자동 인식됩니다. Root Directory는 그대로(`./`) 두고 **Deploy**. (아직 환경변수가 없어 화면에 오류가 나는 게 정상입니다.)
+3. Vercel 프로젝트 → **Storage** → **Create Database** → **Neon**(Postgres) → 무료 플랜으로 만들고 프로젝트에 연결. `DATABASE_URL`이 자동으로 들어갑니다.
+4. Settings → Environment Variables 에서 `DATABASE_URL` 값을 복사해, 내 노트북에서 Neon에 데이터를 넣습니다.
 
 ```bash
 cd ~/dongui-2026-winter-ai-camp-labs/labs
 DATABASE_URL="복사한 주소" uv run python day4/db/load_to_postgres.py
 ```
 
-### 2-4. 예측 모델 (AWS Lambda)
+### 2-6. 환경변수 넣고 다시 배포
 
-```bash
-cd ~/dongui-2026-winter-ai-camp-labs/labs
-REGION=ap-northeast-2 bash day4/lambda/deploy_aws.sh     # 마지막에 나오는 PREDICT_URL 복사
-```
-
-- 모델 파일은 `power-predict-models-<계정번호>-<리전>` 버킷에 올라가고, Lambda에는 그 버킷의 `models/`만 읽는 권한을 줍니다. 모델만 바꿀 때는 `TARGET=aws REGION=ap-northeast-2 bash day4/lambda/update_model.sh`.
-- 과정용 AWS 계정에 ECR·Lambda·IAM·S3 권한이 있어야 합니다. 권한이 없으면 강사 시연으로 대신합니다.
-- Kiro Powers(MCP)를 연결했다면 Kiro에게 "power-predict Lambda 함수의 상태와 함수 URL 을 알려 줘"처럼 물어볼 수 있습니다.
-
-### 2-5. 환경변수 넣고 다시 배포
-
-Vercel 프로젝트 Settings → Environment Variables 에 넣고 **Redeploy**.
+Vercel 프로젝트 Settings → Environment Variables 에 넣고 **Deployments → … → Redeploy**.
 
 | 이름 | 값 |
 |---|---|
-| `DATABASE_URL` | Neon 이 자동으로 넣음 |
-| `PREDICT_URL` | 2-4 의 Lambda 함수 URL |
+| `DATABASE_URL` | Neon 이 자동으로 넣음 (직접 넣지 않음) |
+| `PREDICT_URL` | 2-2 의 AWS 함수 URL (`…on.aws/`). **Floci 주소(localhost)는 Vercel에서 못 부릅니다** |
 | `LLM_PROVIDER` | `gemini` 또는 `upstage` (Vercel 에서는 `ollama` 불가) |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini 키 |
 | `UPSTAGE_API_KEY` | Upstage 키 (Upstage 를 쓸 때만) |
+
+### 2-7. Vercel 검사
+
+Vercel이 준 주소 뒤에 `/check`를 붙여 엽니다. 예: `https://my-energy-service.vercel.app/check`
+터미널에서도 같은 검사를 할 수 있습니다.
+
+```bash
+cd ~/my-energy-service
+npm run check -- https://my-energy-service.vercel.app          # 주소는 내 것으로
+npm run check -- https://my-energy-service.vercel.app --llm    # LLM 까지
+```
+
+맨 위의 `[검사 대상]`이 `Vercel`인지 확인합니다. ❌가 나오면 처음 나온 것부터 고칩니다.
+
+| 처음 ❌ | 흔한 원인 | 고치는 법 |
+|---|---|---|
+| 1-1 `DATABASE_URL` 없음 / localhost | Neon을 프로젝트에 연결하지 않음, 또는 로컬 주소를 손으로 넣음 | Storage에서 Connect, 손으로 넣은 값은 지우고 Redeploy |
+| 1-2 `PREDICT_URL` Floci 주소 | `.env.local` 값을 그대로 복사함 | 2-2의 `…on.aws/` 주소로 바꾸고 Redeploy |
+| 1-3 LLM 키 없음 / `ollama` | 키 이름이 다름(`GEMINI_API_KEY`가 아님) | `GOOGLE_GENERATIVE_AI_API_KEY`로 넣고 Redeploy |
+| 2-2 DB 데이터 없음 | Neon에 아직 안 넣음 | 2-5의 4번 (`load_to_postgres.py`) |
+| 3-1 예측 서버 `403` | 주소가 잘렸거나 공개 권한 문제 | 주소를 끝까지 다시 복사, `check_aws.py` 돌려 보기 |
+| 5-1 LLM `API key not valid` | 키가 틀림 또는 폐기됨 | 새 키로 바꾸고 Redeploy |
+| `npm run check`가 `401`/`403` | 미리보기 주소(`…-git-…vercel.app`)는 Vercel 로그인이 막음 | Production 주소(`프로젝트이름.vercel.app`)로 검사 |
+| `npm run check`가 `404` | `/check`가 없는 예전 코드가 배포됨 | `git push` 했는지, Vercel 배포가 끝났는지 |
+
+**환경변수를 바꾸면 꼭 Redeploy** 해야 반영됩니다. 검사가 전부 ✅이면 Vercel 주소를 휴대폰으로 열어 봅니다.
 
 ## 3. 키 관리 규칙
 
 - 키는 **`.env.local`(로컬)과 Vercel 환경변수(배포)** 에만 둡니다. 코드, 노트북, 슬랙, GitHub 에 붙여 넣지 않습니다.
 - 키는 **API 계층(서버)** 에서만 읽습니다(`src/app/api/chat/route.ts`). 화면 코드(`components/`)에 넣으면 누구나 브라우저에서 볼 수 있습니다.
 - 배포한 주소는 누구나 열 수 있습니다. **원본 데이터는 올리지 말고 집계 결과만** 보여 줍니다.
-- 다 쓴 AWS 자원은 지웁니다(`deploy_aws.sh` 마지막 줄의 명령).
+- 다 쓴 AWS 자원은 지웁니다: `bash day4/lambda/cleanup_aws.sh` (내 이름이 붙은 것만 지움). 공용 자원은 강사가 과정이 끝나면 지웁니다.
 
 ## 4. 개인 미니 프로젝트: Kiro로 바꾸기
 
@@ -181,7 +295,7 @@ Vercel 프로젝트 Settings → Environment Variables 에 넣고 **Redeploy**.
 | 챗봇 | "챗봇이 역률이 낮은 설비를 물으면 표의 숫자로 답하게 instructions 를 고쳐 줘" |
 | 디자인 | "카드 색과 글자 크기를 공장 관제 화면처럼 바꿔 줘" |
 
-바꾼 뒤 `npm run build` 가 통과하는지 확인하고 GitHub 에 올리면(`git add . && git commit -m "바꾼 내용" && git push`) Vercel 이 자동으로 다시 배포합니다.
+바꾼 뒤 `npm run build` 가 통과하는지 확인하고 GitHub 에 올리면(`git add . && git commit -m "바꾼 내용" && git push`) Vercel 이 자동으로 다시 배포합니다. 배포가 끝나면 `npm run check -- https://내-주소.vercel.app` 로 다시 검사합니다.
 
 Specs를 처음 써 본다면 [`specs-example/`](specs-example/)의 예시(드롭다운 추가)를 Kiro 프로젝트의 `.kiro/specs/` 에 복사해 보고 시작하세요.
 
@@ -193,7 +307,9 @@ Specs를 처음 써 본다면 [`specs-example/`](specs-example/)의 예시(드�
 |---|---|
 | 화면에 "DB에 연결하지 못했습니다" | `docker compose ps` 로 postgres 가 떠 있는지, `load_to_postgres.py` 를 돌렸는지 |
 | "PREDICT_URL 이 설정되지 않았습니다" | `.env.local` 에 PREDICT_URL 넣고 `npm run dev` 다시 실행 |
-| 예측 서버 오류 / 연결 실패 | `docker compose ps` 로 floci 확인 → `bash deploy_floci.sh` 다시 실행 (Floci 를 껐다 켜면 함수가 사라짐) |
+| 예측 서버 오류 / 연결 실패 | `uv run python day4/lambda/check_aws.py` 로 어디가 문제인지 확인. 대개 Floci 를 껐다 켜서 함수가 사라진 것 → `bash day4/lambda/deploy_floci.sh` 다시 |
+| 어디가 안 되는지 모르겠음 | 서비스는 `npm run check` 또는 `/check`, 예측 서버는 `check_aws.py`. **처음 나온 ❌부터** 고치기 |
+| `deploy_aws.sh` 가 "내 이름이 없습니다" | `STUDENT=s07 bash day4/lambda/deploy_aws.sh` (강사가 정해 준 이름) |
 | 챗봇 "API_KEY 가 없습니다" | `.env.local` 에 키 넣기, 또는 `LLM_PROVIDER=ollama` (로컬만) |
 | `docker compose up -d`에서 `port is already allocated` | 3일차 것이 켜져 있습니다. `cd ../day3 && docker compose down` 후 다시 |
 | `git push`에서 아이디·비밀번호를 물음 | `gh auth login`을 먼저 하고 다시 (GitHub 비밀번호로는 push가 안 됩니다) |

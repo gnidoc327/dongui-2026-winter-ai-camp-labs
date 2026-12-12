@@ -407,9 +407,9 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--eosin); outline
   <h2>오늘 6교시 순서</h2>
   <div class="agenda">
     <div><div class="n">10:00</div><b>서비스 구조와 Kiro Specs</b><span>3계층 구조, 예제 시연, 만들 기능 설계</span></div>
-    <div><div class="n">11:00</div><b>첫 배포</b><span>템플릿 → 내 저장소 → Vercel</span></div>
-    <div><div class="n">13:00</div><b>데이터 연결</b><span>Vercel DB에 집계 데이터를 넣고 화면에</span></div>
-    <div><div class="n">14:00</div><b>모델 연결</b><span>Docker 이미지 → Lambda, S3, Powers(MCP)</span></div>
+    <div><div class="n">11:00</div><b>로컬에서 띄우고 검사</b><span>템플릿, DB, 로컬 AWS(Floci), 계층별 검사</span></div>
+    <div><div class="n">13:00</div><b>예측 서버를 AWS에</b><span>Docker 이미지 → Lambda, S3, 공용 계정, 검사</span></div>
+    <div><div class="n">14:00</div><b>Vercel 배포</b><span>AWS에 붙여 테스트 → GitHub → Vercel·DB → 검사</span></div>
     <div><div class="n">15:00</div><b>LLM 기능과 키 관리</b><span>챗봇 붙이기, 환경변수</span></div>
     <div><div class="n">16:00</div><b>개인 미니 프로젝트</b><span>템플릿을 내 주제로 바꿔 배포</span></div>
   </div>
@@ -486,8 +486,8 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--eosin); outline
 
 <section class="slide divider">
   <div class="part">2교시</div>
-  <h2>첫 배포: 일단 인터넷에 띄운다</h2>
-  <p class="lede">완성된 템플릿을 내 저장소로 가져와 Vercel에 연결합니다. 동작하는 주소를 먼저 갖고, 그 위에 하나씩 붙입니다.</p>
+  <h2>로컬에서 띄우고 검사</h2>
+  <p class="lede">완성된 템플릿을 내 노트북에서 먼저 띄웁니다. 배포는 AWS(예측 서버) → 검사 → Vercel 순서로, 한 단계씩 검사를 통과하고 넘어갑니다.</p>
   <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
 </section>
 
@@ -505,35 +505,35 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--eosin); outline
 (cd day4 &amp;&amp; docker compose up -d)
 uv run python day4/db/load_to_postgres.py
 bash day4/lambda/deploy_floci.sh
+uv run python day4/lambda/check_aws.py   <span class="c"># 예측 서버 검사</span>
 
 cd day4/service
 cp .env.example .env.local   <span class="c"># 키·주소 넣기</span>
 npm install
-npm run dev</pre>
+npm run dev
+npm run check   <span class="c"># 다른 터미널에서, 계층별 검사</span></pre>
   </div>
   <footer class="foot"><div class="src">자세한 절차: labs/day4/README.md</div><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
 </section>
 
 <section class="slide">
-  <h2>Vercel에 배포하기</h2>
-  <table class="tbl wide" style="margin-top:22px; font-size:19px">
-    <thead><tr><th>단계</th><th>하는 일</th></tr></thead>
+  <h2>어디가 안 됐는지 바로 보이게: 검사 도구</h2>
+  <table class="tbl wide" style="margin-top:22px; font-size:18.5px">
+    <thead><tr><th>도구</th><th>무엇을 검사</th><th>언제</th></tr></thead>
     <tbody>
-      <tr><td>1. GitHub</td><td><code>service</code> 폴더를 <code>~/my-energy-service</code>로 복사 → <code>gh repo create ... --private --push</code></td></tr>
-      <tr><td>2. Vercel</td><td>Add New Project → 저장소 Import (Root Directory는 그대로)</td></tr>
-      <tr><td>3. DB 만들기</td><td>Vercel 프로젝트 → Storage → Create Database → Neon(Postgres) → <code>DATABASE_URL</code> 자동 설정 (따로 가입 없음)</td></tr>
-      <tr><td>4. 환경변수</td><td><code>PREDICT_URL</code>, <code>LLM_PROVIDER</code>, LLM 키 입력 후 다시 배포</td></tr>
-      <tr><td>5. 확인</td><td>Vercel이 준 주소를 휴대폰으로 열어 보기</td></tr>
+      <tr><td><code>check_aws.py</code></td><td>예측 서버: 로그인 → 함수 상태 → S3 모델 → 역할 권한 → 직접 호출 → 함수 URL</td><td>Floci·AWS에 배포한 뒤 (<code>deploy_aws.sh</code>는 자동으로)</td></tr>
+      <tr><td><code>/check</code> 화면</td><td>서비스: 설정(환경변수) → DB → 예측 서버 → DB→예측 전체 → LLM</td><td>로컬 <code>npm run dev</code>, Vercel 배포 뒤</td></tr>
+      <tr><td><code>npm run check</code></td><td><code>/check</code>와 같은 검사를 터미널에서. 주소를 주면 Vercel도</td><td><code>npm run check -- https://내주소.vercel.app</code></td></tr>
     </tbody>
   </table>
-  <p class="mini" style="margin-top:14px"> 실제 Vercel·Neon·AWS 계정으로 돌려 보기 전 절차입니다. 무료 Hobby 플랜은 개인·비상업 용도입니다.</p>
+  <div class="punch" style="margin-top:18px; font-size:18px">❌ 옆에 <strong>고치는 법</strong>이 같이 나옵니다. 막히면 그 줄을 보여 주세요.</div>
   <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
 </section>
 
 <section class="slide divider">
-  <div class="part">3·4교시</div>
-  <h2>데이터와 모델 연결</h2>
-  <p class="lede">화면은 DB에서 집계 데이터를 읽고, 예측은 Docker 이미지로 만든 Lambda가 합니다. 2~3일차에 만든 것이 여기로 들어옵니다.</p>
+  <div class="part">3교시</div>
+  <h2>예측 서버를 AWS에</h2>
+  <p class="lede">예측은 Docker 이미지로 만든 Lambda가 합니다. 로컬(Floci)에서 해 본 것을 실제 AWS에 그대로 올리고 검사합니다.</p>
   <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
 </section>
 
@@ -585,6 +585,32 @@ s3.download_file(bucket, <span class="k">"models/model.joblib"</span>, ...)</pre
 </section>
 
 <section class="slide">
+  <h2>AWS 계정은 다 같이 씁니다: 내 이름을 붙여서</h2>
+  <div class="cols" style="grid-template-columns: 1fr 1.1fr; gap:44px; margin-top:24px; flex:none">
+    <div class="steps" style="gap:18px">
+      <div><div class="n">1</div><div><b>내 함수</b><span><code>power-predict-s07</code> (강사가 정해 준 이름)</span></div></div>
+      <div><div class="n">2</div><div><b>내 모델 파일</b><span>공용 버킷의 <code>models/s07/</code></span></div></div>
+      <div><div class="n">3</div><div><b>이미지·버킷·역할은 공용</b><span>강사가 미리 준비. 1.3GB 이미지를 30명이 올리지 않도록</span></div></div>
+      <div><div class="n">4</div><div><b>바로 검사</b><span><code>deploy_aws.sh</code> 끝에 <code>check_aws.py</code>가 자동으로</span></div></div>
+    </div>
+    <pre class="code" style="font-size:14px"><span class="c"># labs 폴더에서</span>
+aws sts get-caller-identity
+STUDENT=s07 bash day4/lambda/deploy_aws.sh
+
+✅ 2 Lambda 함수 — Active/Successful
+✅ 4 S3 모델 파일 — .../models/s07/
+✅ 6 직접 호출 — 예측 121.82 kW
+✅ 8 함수 URL 호출 — HTTP 200
+PREDICT_URL=https://....on.aws/  <span class="c"># 복사</span>
+
+<span class="c"># 다 쓰면 내 것만 지우기</span>
+bash day4/lambda/cleanup_aws.sh</pre>
+  </div>
+  <div class="punch" style="margin-top:20px; font-size:18px">남의 함수·파일은 건드리지 않습니다. 스크립트도 <strong>내 이름이 붙은 것만</strong> 만들고 지웁니다.</div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
   <h2>Kiro Powers(MCP): Kiro가 AWS를 직접 다루게</h2>
   <div class="cols3" style="margin-top:34px">
     <div><h3>aws-knowledge</h3><p>AWS 공식 문서를 찾아 답합니다. "Lambda 함수 URL을 만드는 법"을 물어보세요.</p></div>
@@ -592,6 +618,45 @@ s3.download_file(bucket, <span class="k">"models/model.joblib"</span>, ...)</pre
     <div><h3>playwright</h3><p>배포한 화면을 브라우저로 열어 동작을 확인하게 시킵니다.</p></div>
   </div>
   <div class="punch">Kiro에게 시킬 때도 <strong>키와 비밀번호는 채팅에 붙여 넣지 않습니다.</strong> 환경변수와 AWS 프로필로만.</div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide divider">
+  <div class="part">4교시</div>
+  <h2>Vercel 배포</h2>
+  <p class="lede">내 노트북 서비스를 AWS 예측 서버에 붙여 검사한 뒤, GitHub에 올리고 Vercel에 연결합니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>배포 순서: AWS → 검사 → Vercel</h2>
+  <table class="tbl wide" style="margin-top:22px; font-size:17.5px">
+    <thead><tr><th>단계</th><th>하는 일</th><th>검사</th></tr></thead>
+    <tbody>
+      <tr><td>1. 로컬 + AWS</td><td><code>.env.local</code>의 PREDICT_URL을 AWS 주소로 → <code>npm run dev</code></td><td><code>npm run check</code> 3-2가 <code>s3://.../models/s07/</code></td></tr>
+      <tr><td>2. GitHub</td><td><code>~/my-energy-service</code>로 복사 → <code>gh repo create ... --private --push</code></td><td></td></tr>
+      <tr><td>3. Vercel + DB</td><td>Import → Storage에서 Neon 연결 → <code>load_to_postgres.py</code>로 Neon에 적재</td><td></td></tr>
+      <tr><td>4. 환경변수</td><td><code>PREDICT_URL</code>(AWS 주소), <code>LLM_PROVIDER</code>, LLM 키 → <b>Redeploy</b></td><td></td></tr>
+      <tr><td>5. Vercel 검사</td><td><code>https://내주소.vercel.app/check</code></td><td><code>npm run check -- 주소 --llm</code></td></tr>
+    </tbody>
+  </table>
+  <p class="mini" style="margin-top:14px"> 실제 Vercel·Neon·AWS 계정으로 돌려 보기 전 절차입니다. 무료 Hobby 플랜은 개인·비상업 용도입니다.</p>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
+  <h2>Vercel 검사에서 자주 나오는 ❌</h2>
+  <table class="tbl wide" style="margin-top:22px; font-size:17px">
+    <thead><tr><th>처음 ❌</th><th>흔한 원인</th><th>고치는 법</th></tr></thead>
+    <tbody>
+      <tr><td>1-1 DATABASE_URL</td><td>Neon을 연결하지 않음 / localhost를 손으로 넣음</td><td>Storage에서 Connect, 손으로 넣은 값 지우고 Redeploy</td></tr>
+      <tr><td>1-2 PREDICT_URL</td><td>Floci 주소(localhost)를 그대로 복사</td><td>AWS 주소(<code>…on.aws/</code>)로 바꾸고 Redeploy</td></tr>
+      <tr><td>1-3 LLM 설정</td><td>키 이름이 다름 / <code>ollama</code></td><td><code>GOOGLE_GENERATIVE_AI_API_KEY</code>, <code>LLM_PROVIDER=gemini</code></td></tr>
+      <tr><td>2-2 DB 데이터</td><td>Neon에 아직 안 넣음</td><td><code>DATABASE_URL="…" uv run python day4/db/load_to_postgres.py</code></td></tr>
+      <tr><td>3-1 예측 서버 403</td><td>주소가 잘림 / 공개 권한 문제</td><td>주소 다시 복사, <code>check_aws.py</code></td></tr>
+      <tr><td>검사가 401</td><td>미리보기 주소(<code>…-git-…</code>)</td><td>Production 주소(<code>프로젝트이름.vercel.app</code>)로</td></tr>
+    </tbody>
+  </table>
   <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
 </section>
 

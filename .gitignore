@@ -6,6 +6,9 @@ Thumbs.db
 # 설치 기록
 setup.log
 
+# 4일차 AWS 내 이름 (deploy_aws.sh 가 저장)
+labs/day4/lambda/.student
+
 # Python
 __pycache__/
 *.pyc

@@ -51,5 +51,6 @@ aws lambda invoke --function-name $NAME --cli-binary-format raw-in-base64-out \
   --payload '{"hour":14,"dow":2,"lag_24":104.47,"lag_168":129.58,"roll_24":85.35}' /tmp/power-predict-out.json >/dev/null
 cat /tmp/power-predict-out.json; echo
 echo
-echo "완료. service/.env.local 에 다음 줄을 넣으세요:"
+echo "완료. 단계별 검사: uv run python day4/lambda/check_aws.py   (labs 폴더에서)"
+echo "service/.env.local 에 다음 줄을 넣으세요:"
 echo "PREDICT_URL=$URL"

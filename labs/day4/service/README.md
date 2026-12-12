@@ -5,7 +5,11 @@
 | 폴더 | 계층 | 내용 |
 |---|---|---|
 | `src/app/page.tsx`, `src/app/components/` | 화면 | 대시보드, 예측, 챗봇 |
-| `src/app/api/` | API | `/api/usage`, `/api/predict`, `/api/chat` |
-| `src/lib/` | 데이터 연결 | PostgreSQL 조회 함수 |
+| `src/app/api/` | API | `/api/usage`, `/api/predict`, `/api/chat`, `/api/check`(배포 검사) |
+| `src/app/check/` | 화면 | 배포 검사 화면 (`/check`) |
+| `scripts/check.mjs` | 검사 | `npm run check` (로컬) / `npm run check -- https://내주소.vercel.app` (Vercel) |
+| `src/lib/` | 데이터 연결 | PostgreSQL 조회 함수, LLM 고르기(`llm.ts`) |
 
 `AGENTS.md`는 Kiro 같은 AI 도구에게 "이 Next.js 버전의 문서를 먼저 읽어라"라고 알려 주는 파일입니다. 지우지 마세요.
+
+배포가 안 될 때는 `/check` 화면이나 `npm run check`로 어느 계층이 문제인지 먼저 봅니다. 위에서 처음 나온 ❌부터 고칩니다.
