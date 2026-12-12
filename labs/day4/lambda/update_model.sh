@@ -27,7 +27,7 @@ aws s3 cp model_info.json "s3://$BUCKET/${PREFIX}model_info.json" --quiet
 
 echo "3) Lambda가 새 모델을 읽게 하기 (환경변수 MODEL_VERSION 을 바꾸면 새 컨테이너로 시작)"
 VARS=$(aws lambda get-function-configuration --function-name "$NAME" --query Environment.Variables --output json |
-  python3 -c "import json,sys,time; v=json.load(sys.stdin) or {}; v['MODEL_VERSION']=time.strftime('%Y%m%d-%H%M%S'); print(json.dumps({'Variables': v}))")
+  (cd ../.. && uv run python -c "import json,sys,time; v=json.load(sys.stdin) or {}; v['MODEL_VERSION']=time.strftime('%Y%m%d-%H%M%S'); print(json.dumps({'Variables': v}))"))
 aws lambda update-function-configuration --function-name "$NAME" --environment "$VARS" >/dev/null
 aws lambda wait function-updated-v2 --function-name "$NAME"
 

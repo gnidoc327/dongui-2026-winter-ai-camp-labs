@@ -1,9 +1,9 @@
 """수업용 전력 데이터(1시간 단위)를 PostgreSQL에 넣는다. 로컬(docker compose)과 Neon 모두 같은 명령.
 
     # labs 폴더에서
-    uv run --with "psycopg[binary]" python day4/db/load_to_postgres.py
+    uv run python day4/db/load_to_postgres.py
     # Neon 등 다른 DB: DATABASE_URL 을 바꿔서
-    DATABASE_URL="postgresql://...neon.tech/...?sslmode=require" uv run --with "psycopg[binary]" python day4/db/load_to_postgres.py
+    DATABASE_URL="postgresql://...neon.tech/...?sslmode=require" uv run python day4/db/load_to_postgres.py
 
 DATABASE_URL 이 없으면 로컬 기본값(docker compose 의 postgres)을 쓴다.
 같은 데이터를 다시 넣으면 기존 행을 지우고 새로 넣는다.

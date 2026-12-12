@@ -198,7 +198,7 @@ cd dongui-2026-winter-ai-camp-labs/labs
 5. 실습 패키지 설치(처음 한 번, 수 분 걸림):
 
 ```bash
-uv sync
+uv sync --inexact
 ```
 
 6. 점검:

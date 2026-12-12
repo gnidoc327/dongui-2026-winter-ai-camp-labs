@@ -305,13 +305,13 @@ Specs를 처음 써 본다면 [`specs-example/`](specs-example/)의 예시(드�
 
 | 증상 | 해결 |
 |---|---|
-| 화면에 "DB에 연결하지 못했습니다" | `docker compose ps` 로 postgres 가 떠 있는지, `load_to_postgres.py` 를 돌렸는지 |
+| 화면에 "DB에 연결하지 못했습니다" | labs 폴더에서 `(cd day4 && docker compose ps)` 로 postgres 가 떠 있는지, `load_to_postgres.py` 를 돌렸는지 |
 | "PREDICT_URL 이 설정되지 않았습니다" | `.env.local` 에 PREDICT_URL 넣고 `npm run dev` 다시 실행 |
 | 예측 서버 오류 / 연결 실패 | `uv run python day4/lambda/check_aws.py` 로 어디가 문제인지 확인. 대개 Floci 를 껐다 켜서 함수가 사라진 것 → `bash day4/lambda/deploy_floci.sh` 다시 |
 | 어디가 안 되는지 모르겠음 | 서비스는 `npm run check` 또는 `/check`, 예측 서버는 `check_aws.py`. **처음 나온 ❌부터** 고치기 |
 | `deploy_aws.sh` 가 "내 이름이 없습니다" | `STUDENT=s07 bash day4/lambda/deploy_aws.sh` (강사가 정해 준 이름) |
 | 챗봇 "API_KEY 가 없습니다" | `.env.local` 에 키 넣기, 또는 `LLM_PROVIDER=ollama` (로컬만) |
-| `docker compose up -d`에서 `port is already allocated` | 3일차 것이 켜져 있습니다. `cd ../day3 && docker compose down` 후 다시 |
+| `docker compose up -d`에서 `port is already allocated` | 3일차 것이 켜져 있습니다. labs 폴더에서 `(cd day3 && docker compose down)` 후 다시 |
 | `git push`에서 아이디·비밀번호를 물음 | `gh auth login`을 먼저 하고 다시 (GitHub 비밀번호로는 push가 안 됩니다) |
 | 예측 아래 "모델: image" | Lambda가 S3에서 모델을 못 받아 이미지 안의 모델을 쓰는 중(예측은 됨). `bash day4/lambda/deploy_floci.sh` 다시 |
 | 다시 배포했는데 예전 코드로 돎 | 배포 스크립트가 매번 새 이미지 태그를 쓰는지 확인 (`... :20261212-...`) |

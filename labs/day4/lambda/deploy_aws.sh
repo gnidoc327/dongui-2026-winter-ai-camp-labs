@@ -92,11 +92,20 @@ aws lambda wait function-updated-v2 --function-name "$NAME"
 echo "5) 함수 URL (누구나 호출 가능. 수업용. 실서비스는 인증을 거세요)"
 aws lambda get-function-url-config --function-name "$NAME" >/dev/null 2>&1 || \
   aws lambda create-function-url-config --function-name "$NAME" --auth-type NONE >/dev/null
-# 공개 호출 권한 두 가지. 이미 있으면 오류가 나므로 무시 (검사 단계에서 실제로 불러 봄)
-aws lambda add-permission --function-name "$NAME" --statement-id url-public --action lambda:InvokeFunctionUrl \
-  --principal '*' --function-url-auth-type NONE >/dev/null 2>&1 || true
-aws lambda add-permission --function-name "$NAME" --statement-id url-public-invoke --action lambda:InvokeFunction \
-  --principal '*' --invoked-via-function-url >/dev/null 2>&1 || true
+# 공개 호출 권한 두 가지. 이미 있으면(ResourceConflict) 넘어가고, 다른 실패는 화면에 보여 준다
+add_perm() {
+  local out
+  out=$(aws lambda add-permission --function-name "$NAME" --principal '*' "$@" 2>&1) && return 0
+  echo "$out" | grep -q ResourceConflict && return 0
+  if echo "$out" | grep -qi "unknown options"; then
+    echo "   ⚠️  AWS CLI 가 오래돼 '$*' 옵션을 모릅니다 (지금 $(aws --version 2>&1 | cut -d' ' -f1))."
+    echo "      AWS CLI 를 최신으로 바꾼 뒤 이 스크립트를 다시 돌리세요 (세팅 가이드의 AWS CLI 설치 부분)."
+  else
+    echo "   ⚠️  공개 호출 권한을 못 넣었습니다: $(echo "$out" | tail -1)"
+  fi
+}
+add_perm --statement-id url-public --action lambda:InvokeFunctionUrl --function-url-auth-type NONE
+add_perm --statement-id url-public-invoke --action lambda:InvokeFunction --invoked-via-function-url
 
 echo "6) 검사"
 cd ../..

@@ -578,7 +578,8 @@ MAX_ITER=50 bash day4/lambda/update_model.sh
 bash day4/lambda/update_model.sh
 
 <span class="c"># app.py: 모델 읽기</span>
-s3.download_file(bucket, <span class="k">"models/model.joblib"</span>, ...)</pre>
+s3.download_file(bucket, prefix + <span class="k">"model.joblib"</span>, ...)
+<span class="c">  # prefix: Floci는 models/, 실제 AWS는 models/s07/</span></pre>
   </div>
   <div class="punch" style="margin-top:20px; font-size:18px"><strong>코드는 이미지에, 모델·파일은 S3에.</strong> 자주 바뀌는 것을 따로 두면 배포가 빨라집니다.</div>
   <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
@@ -614,7 +615,7 @@ bash day4/lambda/cleanup_aws.sh</pre>
   <h2>Kiro Powers(MCP): Kiro가 AWS를 직접 다루게</h2>
   <div class="cols3" style="margin-top:34px">
     <div><h3>aws-knowledge</h3><p>AWS 공식 문서를 찾아 답합니다. "Lambda 함수 URL을 만드는 법"을 물어보세요.</p></div>
-    <div><h3>AWS 작업</h3><p>S3에 파일 올리기, Lambda 상태 확인을 Kiro에게 말로 시킵니다(과정 AWS 계정 필요).</p></div>
+    <div><h3>AWS 작업</h3><p>“power-predict-s07 상태 알려줘”처럼 <strong>내 이름이 붙은</strong> 함수·모델 폴더를 Kiro에게 말로 물어봅니다(공용 계정이라 남의 자원은 권한이 없음).</p></div>
     <div><h3>playwright</h3><p>배포한 화면을 브라우저로 열어 동작을 확인하게 시킵니다.</p></div>
   </div>
   <div class="punch">Kiro에게 시킬 때도 <strong>키와 비밀번호는 채팅에 붙여 넣지 않습니다.</strong> 환경변수와 AWS 프로필로만.</div>

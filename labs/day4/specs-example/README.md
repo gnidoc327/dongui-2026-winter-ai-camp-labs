@@ -7,6 +7,7 @@
 1. `equipment-dropdown` 폴더를 내 서비스 폴더(예: `~/my-energy-service`)의 `.kiro/specs/` 아래에 복사합니다.
 
    ```bash
+   cd ~/dongui-2026-winter-ai-camp-labs/labs/day4/specs-example
    mkdir -p ~/my-energy-service/.kiro/specs
    cp -r equipment-dropdown ~/my-energy-service/.kiro/specs/
    ```

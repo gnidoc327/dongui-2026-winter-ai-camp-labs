@@ -14,7 +14,7 @@ Kiro는 이 폴더(labs)에서 일할 때 항상 아래 규칙을 따른다.
 ## 실행 환경
 
 - Python은 항상 `uv run ...` 으로 실행한다. `python3`, `pip install` 을 직접 쓰지 않는다.
-- 패키지가 필요하면 `uv add 패키지이름` 을 쓴다.
+- 패키지가 필요하면 `uv pip install 패키지이름` 을 쓴다. `uv add` 는 쓰지 않는다(`pyproject.toml`·`uv.lock` 이 바뀌어 나중에 `git pull` 이 충돌한다).
 - 그래프에는 `import koreanize_matplotlib` 를 넣어 한글이 깨지지 않게 한다.
 
 ## 데이터

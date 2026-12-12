@@ -193,7 +193,8 @@ if url:
             report("ok", "8 함수 URL 호출 (인터넷에서처럼)", f"HTTP {status}")
         elif status == 403:
             report("fail", "8 함수 URL 호출 (인터넷에서처럼)", "HTTP 403 Forbidden",
-                   f"공개 호출 권한(add-permission)이 빠짐. {REDEPLOY} 다시, 계속이면 강사에게")
+                   f"공개 호출 권한(add-permission)이 빠짐. {REDEPLOY} 다시. 그때 '⚠️ AWS CLI 가 오래돼' 가 보이면 "
+                   "AWS CLI 를 최신으로 바꾼 뒤 다시. 계속이면 강사에게")
         elif status == 429:
             report("fail", "8 함수 URL 호출 (인터넷에서처럼)", "HTTP 429 너무 많은 요청",
                    "동시 실행 한도 초과. 잠시 뒤 다시, 계속이면 강사에게")
@@ -204,6 +205,9 @@ if url:
                "app.py 의 입력 검사 확인")
     except Exception as e:  # noqa: BLE001
         report("fail", "8 함수 URL 호출 (인터넷에서처럼)", str(e)[:150], "인터넷 연결 확인 후 다시")
+else:
+    report("skip", "8 함수 URL 호출 (인터넷에서처럼)", "함수 URL 이 없어 건너뜀", "7 부터")
+    report("skip", "9 잘못된 입력 거르기", "함수 URL 이 없어 건너뜀", "7 부터")
 
 # 10. 계정 한도 (여러 학생이 같이 씀)
 if TARGET == "aws":
