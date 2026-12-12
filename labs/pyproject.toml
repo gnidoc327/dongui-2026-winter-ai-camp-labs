@@ -4,12 +4,12 @@ version = "0.1.0"
 description = "동의대 2026 동계 AI 교육 실습 환경"
 requires-python = ">=3.11,<3.14"
 dependencies = [
+    "pip",
     "numpy",
     "pandas",
     "pyarrow",
     "matplotlib",
     "scikit-learn",
-    "streamlit",
     "openai",
     "pillow",
     "torch",

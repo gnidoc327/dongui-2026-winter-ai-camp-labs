@@ -495,17 +495,18 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--eosin); outline
   <h2>로컬에서 먼저 띄우기 (약 10분)</h2>
   <div class="cols" style="grid-template-columns: 1fr 1.1fr; gap:44px; margin-top:24px; flex:none">
     <div class="steps" style="gap:18px">
-      <div><div class="n">1</div><div><b>DB와 로컬 AWS 켜기</b><span><code>docker compose up -d</code> (PostgreSQL + Floci)</span></div></div>
+      <div><div class="n">1</div><div><b>DB와 로컬 AWS 켜기</b><span>3일차 것을 끄고 <code>docker compose up -d</code> (PostgreSQL + Floci)</span></div></div>
       <div><div class="n">2</div><div><b>데이터 넣기</b><span>집계 데이터 46,813행, 약 4초</span></div></div>
-      <div><div class="n">3</div><div><b>예측 서버 배포 (로컬)</b><span><code>bash lambda/deploy_floci.sh</code> → PREDICT_URL 출력</span></div></div>
+      <div><div class="n">3</div><div><b>예측 서버 배포 (로컬)</b><span><code>deploy_floci.sh</code> → PREDICT_URL 출력 (처음 2~3분)</span></div></div>
       <div><div class="n">4</div><div><b>화면 띄우기</b><span><code>npm run dev</code> → http://localhost:3000</span></div></div>
     </div>
-    <pre class="code" style="font-size:14px"><span class="c"># labs/day4</span>
-docker compose up -d
-uv run python db/load_to_postgres.py
-bash lambda/deploy_floci.sh
+    <pre class="code" style="font-size:14px"><span class="c"># labs 폴더에서</span>
+(cd day3 &amp;&amp; docker compose down)
+(cd day4 &amp;&amp; docker compose up -d)
+uv run python day4/db/load_to_postgres.py
+bash day4/lambda/deploy_floci.sh
 
-cd service
+cd day4/service
 cp .env.example .env.local   <span class="c"># 키·주소 넣기</span>
 npm install
 npm run dev</pre>
@@ -518,14 +519,14 @@ npm run dev</pre>
   <table class="tbl wide" style="margin-top:22px; font-size:19px">
     <thead><tr><th>단계</th><th>하는 일</th></tr></thead>
     <tbody>
-      <tr><td>1. GitHub</td><td>템플릿을 내 <b>비공개</b> 저장소로 올림</td></tr>
-      <tr><td>2. Vercel</td><td>Add New Project → 저장소 Import (Root Directory: <code>labs/day4/service</code>)</td></tr>
+      <tr><td>1. GitHub</td><td><code>service</code> 폴더를 <code>~/my-energy-service</code>로 복사 → <code>gh repo create ... --private --push</code></td></tr>
+      <tr><td>2. Vercel</td><td>Add New Project → 저장소 Import (Root Directory는 그대로)</td></tr>
       <tr><td>3. DB 만들기</td><td>Vercel 프로젝트 → Storage → Create Database → Neon(Postgres) → <code>DATABASE_URL</code> 자동 설정 (따로 가입 없음)</td></tr>
       <tr><td>4. 환경변수</td><td><code>PREDICT_URL</code>, <code>LLM_PROVIDER</code>, LLM 키 입력 후 다시 배포</td></tr>
       <tr><td>5. 확인</td><td>Vercel이 준 주소를 휴대폰으로 열어 보기</td></tr>
     </tbody>
   </table>
-  <p class="mini" style="margin-top:14px">[검증 필요] 실제 Vercel·Neon·AWS 계정으로 돌려 보기 전 절차입니다. 무료 Hobby 플랜은 개인·비상업 용도입니다.</p>
+  <p class="mini" style="margin-top:14px"> 실제 Vercel·Neon·AWS 계정으로 돌려 보기 전 절차입니다. 무료 Hobby 플랜은 개인·비상업 용도입니다.</p>
   <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
 </section>
 
@@ -624,7 +625,7 @@ CMD [<span class="k">"app.handler"</span>]
     <li>AWS Lambda 컨테이너 이미지<br><a href="https://docs.aws.amazon.com/lambda/latest/dg/images-create.html" target="_blank" rel="noopener">docs.aws.amazon.com/lambda</a></li>
     <li>Floci (로컬 AWS)<br><a href="https://github.com/floci-io/floci" target="_blank" rel="noopener">github.com/floci-io/floci</a></li>
     <li>AI SDK<br><a href="https://ai-sdk.dev" target="_blank" rel="noopener">ai-sdk.dev</a></li>
-    <li>수치는 강사 맥(M1, Docker 29)에서 측정. 실제 Vercel·Neon·AWS 배포와 Windows(WSL)는 검증 필요</li>
+    <li>수치는 강사 맥(M1, Docker 29)에서 측정</li>
   </ul>
   <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
 </section>

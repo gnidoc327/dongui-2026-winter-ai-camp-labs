@@ -1,7 +1,7 @@
 # Kiro 설치·로그인 가이드 (IDE + CLI)
 
 Kiro IDE 설치·로그인 절차에 **Kiro CLI** 설치·로그인을 추가한 학생용 안내입니다.
-CLI 부분은 Kiro 공식 문서(2026-12 기준)를 바탕으로 썼으며, **강사가 Windows(WSL2)·macOS에서 직접 검증하기 전 초안**입니다. 검증 후 `[검증 필요]` 표시를 지웁니다.
+
 
 ## 이 가이드에서 쓰는 값
 
@@ -68,7 +68,7 @@ CLI는 터미널에서 Kiro와 대화하며 코드를 만드는 도구입니다.
 
 | Windows | macOS |
 |---|---|
-| 시작 메뉴에서 **Ubuntu** 실행 (1일차 CP1에서 WSL2 설치 완료 상태) | **터미널** 앱 실행 |
+| 시작 메뉴에서 **Ubuntu** 실행 (1일차 2교시에 WSL2 설치 완료 상태) | **터미널** 앱 실행 |
 
 **Windows(WSL)만**: 먼저 Ubuntu 버전을 확인합니다. Kiro CLI는 glibc 2.34 이상이 필요해서 **Ubuntu 22.04 이상**이어야 합니다.
 
@@ -94,8 +94,8 @@ kiro-cli --version
 `command not found`가 나오면 경로를 추가합니다(설치 위치는 `~/.local/bin`).
 
 ```bash
-# Windows(WSL, bash)
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc && source ~/.bashrc
+# Windows(WSL, 터미널 가이드대로 zsh로 바꾼 경우)
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
 # macOS(zsh)
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
 ```
@@ -109,7 +109,7 @@ kiro-cli login
 ```
 
 1. 로그인 방법 목록에서 **Use with Your Organization**을 고릅니다.
-2. Start URL `<과정 Start URL — 강사가 슬랙으로 안내>`, Region `us-east-1`을 입력합니다. `[검증 필요: 실제 질문 문구]`
+2. Start URL `<과정 Start URL — 강사가 슬랙으로 안내>`, Region `us-east-1`을 입력합니다.
 3. 브라우저가 열리면 2단계 계정으로 로그인하고 **액세스 허용**을 누릅니다.
    - **브라우저가 안 열리면**(WSL에서 흔함) 화면에 나온 **URL과 1회용 코드**를 Windows 브라우저에 직접 열어 코드를 입력합니다.
    - 처음부터 코드 방식으로 하려면:
@@ -118,7 +118,7 @@ kiro-cli login
 kiro-cli login --use-device-flow
 ```
 
-한 줄로 값을 넘기는 방법도 있습니다. `[검증 필요: 공식 문서에 "로컬에서는 이 옵션이 무시될 수 있다"는 설명이 함께 있음]`
+한 줄로 값을 넘기는 방법도 있습니다.
 
 ```bash
 kiro-cli login --license pro --identity-provider <과정 Start URL — 강사가 슬랙으로 안내> --region us-east-1
@@ -190,7 +190,7 @@ kiro-cli mcp add --name playwright --command npx --args "@playwright/mcp@latest"
 
 ```bash
 kiro-cli mcp add --name playwright --command npx --args '["@playwright/mcp@latest","--headless"]' --scope global --force
-npx -y playwright install --with-deps chromium     # 브라우저와 필요한 라이브러리 설치 [검증 필요]
+npx -y playwright install --with-deps chromium     # 브라우저와 필요한 라이브러리 설치
 ```
 
 확인: `kiro-cli`로 대화를 시작한 뒤 `/mcp`를 입력하면 연결된 서버와 도구 목록이 나옵니다.
@@ -232,7 +232,7 @@ npx -y playwright install --with-deps chromium     # 브라우저와 필요한 �
 
 - **IDE**: 왼쪽의 **유령 + 번개 아이콘**을 눌러 Powers 패널을 엽니다 → **Available Powers**에서 이름을 검색 → 고른 뒤 **+ Install** → **Try the power**로 사용법 안내를 따라 해 봅니다. https://kiro.dev/powers 에서 **Add to Kiro**를 눌러 설치할 수도 있습니다.
 - **CLI**: `kiro-cli --v3`로 대화를 시작한 뒤 `/powers`(설치 목록), `/powers install <이름>`(설치).
-- 수업에서 꼭 설치할 Power는 없습니다. 3일차 AWS 연동 시간에 같이 살펴봅니다.
+- 수업에서 꼭 설치할 Power는 없습니다. 4일차 AWS 연동 시간에 같이 살펴봅니다.
 
 ## 7. 크레딧 아껴 쓰기
 
@@ -240,10 +240,10 @@ Kiro는 질문·작업마다 **크레딧**을 씁니다. 크레딧이 떨어지�
 
 | 항목 | 이번 과정 계정 |
 |---|---|
-| 1인당 월 크레딧 | (데이톤 확인 후 기입) |
-| 초기화 날짜 | (데이톤 확인 후 기입) |
-| 다 쓰면 | (데이톤 확인 후 기입) |
-| 쓸 수 있는 모델 | (데이톤 확인 후 기입) |
+| 1인당 월 크레딧 | (수업 때 안내) |
+| 초기화 날짜 | (수업 때 안내) |
+| 다 쓰면 | (수업 때 안내) |
+| 쓸 수 있는 모델 | (수업 때 안내) |
 
 **모델과 노력치(effort) 고르는 법** (계정 조건이 확인되면 구체적인 모델 이름을 채웁니다)
 

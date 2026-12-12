@@ -3,7 +3,7 @@
     uv run python tools/check_forecast.py           # 기준: MAE 7kW 이하면 통과
     uv run python tools/check_forecast.py --max 5
 
-2-4 노트북과 같은 방식으로 공장 전체 전력을 예측해, 4월 평균 오차(MAE)가 기준을 넘으면 실패(종료 코드 1)한다.
+2-4 노트북과 같은 방식(단, 공휴일 피처는 빼고 시각·요일·지난 값만)으로 공장 전체 전력을 예측해, 4월 평균 오차(MAE)가 기준을 넘으면 실패(종료 코드 1)한다.
 Kiro Hook이 이 스크립트를 실행하면, 실패했을 때 오류 내용이 Kiro에게 전달된다.
 """
 import argparse

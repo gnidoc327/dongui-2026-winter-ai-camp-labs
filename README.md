@@ -10,10 +10,11 @@
 ```bash
 git clone https://github.com/gnidoc327/dongui-2026-winter-ai-camp-labs.git
 cd dongui-2026-winter-ai-camp-labs/labs
-uv sync
-uv run python tools/generate_power.py   # 수업용 데이터 만들기 (약 20초)
-uv run check.py                         # 환경 점검
+bash setup.sh      # Python·pip 확인 → 패키지 → 데이터 → Ollama 모델 → 점검 → JupyterLab
 ```
+
+Windows는 **Ubuntu(WSL2) 창**, macOS는 **터미널**에서 실행합니다. 처음엔 5~30분, 다음부터는 몇 초입니다.
+WSL2가 뭔지, 멈췄을 때 어떻게 하는지는 [세팅 가이드](guides/setup-guide.md)에 있습니다.
 
 수업 중에 자료가 바뀌면 `git pull`로 받습니다.
 

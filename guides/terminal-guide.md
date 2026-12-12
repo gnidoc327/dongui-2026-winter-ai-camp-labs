@@ -29,7 +29,7 @@ Windows와 macOS가 **같은 순서, 거의 같은 명령**으로 진행됩니�
 **Windows (Ubuntu 창)** — git, curl, 컴파일 도구를 설치합니다. 비밀번호는 WSL 설치 때 정한 것입니다.
 
 ```bash
-sudo apt update && sudo apt install -y git curl unzip build-essential procps file
+sudo apt update && sudo apt install -y git curl unzip zstd build-essential procps file
 ```
 
 **macOS (터미널)** — git을 설치합니다. 창이 뜨면 **설치**를 누르고, "이미 설치되어 있다"고 나오면 넘어갑니다.

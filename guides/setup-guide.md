@@ -26,6 +26,35 @@
 
 ## 1단계. 기본 환경
 
+### WSL2가 뭔가요? (Windows 사용자)
+
+**WSL2**(Windows Subsystem for Linux 2)는 Windows 안에서 **진짜 리눅스(Ubuntu)를 함께 돌리는 Windows 기본 기능**입니다. 마이크로소프트가 만들었고 무료입니다.
+
+왜 쓰나요?
+- AI·데이터 도구(Python 패키지, Docker, Ollama, Kiro CLI, AWS)는 대부분 **리눅스와 macOS에서 먼저, 가장 잘** 돌아갑니다. Windows에서 바로 설치하면 경로(`C:\` vs `/`), 줄바꿈, 권한 차이로 자주 막힙니다.
+- 실제 서비스 서버도 대부분 리눅스입니다. 4일차에 배포하는 AWS Lambda도 리눅스에서 돕니다.
+- 그래서 Windows 사용자는 WSL2의 Ubuntu에서, macOS 사용자는 터미널에서 **같은 명령**으로 실습합니다. 가이드의 명령이 하나로 통일됩니다.
+
+어떻게 생겼나요?
+
+```
+┌──────────────── Windows ────────────────┐
+│  Kiro IDE, 브라우저, 탐색기 (평소처럼)    │
+│                                         │
+│  ┌──────── WSL2: Ubuntu ────────┐        │
+│  │ 터미널 창 하나 = 리눅스 컴퓨터  │        │
+│  │ uv · Python · Ollama · 실습 코드 │      │
+│  │ 내 폴더: /home/내이름 (~)      │        │
+│  └───────────────────────────────┘      │
+└─────────────────────────────────────────┘
+```
+
+- 가상 머신처럼 리눅스가 따로 돌지만 **켜는 데 몇 초**면 되고, 메모리를 필요한 만큼만 씁니다.
+- 시작 메뉴의 **Ubuntu**를 누르면 리눅스 터미널이 열립니다. 이 창이 macOS의 "터미널"과 같은 역할입니다.
+- **Windows 브라우저에서 `localhost` 주소로 WSL 안의 프로그램(JupyterLab, Gradio)을 열 수 있습니다.**
+- 파일은 서로 볼 수 있습니다. Windows 탐색기 주소창에 `\\wsl$`를 치면 Ubuntu 폴더가 보이고, Ubuntu에서는 `/mnt/c/`가 Windows의 C 드라이브입니다. 단, **실습 폴더는 Ubuntu 쪽(`~`)에 둡니다.** `/mnt/c/` 안에서 실습하면 매우 느립니다.
+- "WSL1"은 예전 방식입니다. Docker 등이 안 되니 반드시 **2**인지 확인합니다(아래 6번).
+
 ### Windows 10·11 — WSL2 설치
 
 1. **Windows 버전 확인**: `Win + R` → `winver` 입력
@@ -78,7 +107,64 @@ memory=6GB
 
 ## 2단계. Python(uv)과 실습 저장소
 
-**uv**는 Python과 실습 패키지를 한 번에 설치·관리하는 도구입니다. Python을 따로 설치하지 않아도 됩니다.
+### 빠른 길: setup.sh 한 번 (권장)
+
+git 이름·이메일만 등록하고(아래 3번), 실습 저장소를 받아 `setup.sh`를 실행하면 2단계와 4단계(Ollama 모델), 실습 데이터까지 한 번에 준비됩니다. Windows는 Ubuntu 창, macOS는 터미널에서:
+
+```bash
+cd ~
+git clone https://github.com/gnidoc327/dongui-2026-winter-ai-camp-labs.git
+cd dongui-2026-winter-ai-camp-labs/labs
+bash setup.sh
+```
+
+`setup.sh`가 하는 일 (여러 번 실행해도 됩니다. 이미 된 단계는 건너뜁니다):
+
+| 단계 | 내용 |
+|---|---|
+| 1/7 컴퓨터 확인 | macOS / WSL2 구분, WSL1·Git Bash·`/mnt/c` 안에서 실행하면 멈추고 안내, 메모리·저장 공간, curl·git |
+| 2/7 Python·pip 확인 | 컴퓨터에 원래 있던 `python3`·`pip` 버전을 **확인만** 하고 건드리지 않음. 켜져 있는 conda·가상환경은 설치 동안만 무시 |
+| 3/7 uv | 없으면 설치(관리자 암호 필요 없음), 오래됐으면 업데이트 |
+| 4/7 실습 패키지 | Python 3.12와 패키지를 `labs/.venv`에만 설치. Python 버전·pip·핵심 패키지를 실제로 불러와 확인. 깨진 `.venv`는 새로 만듦 |
+| 5/7 실습 데이터 | 수업용 전력 데이터 생성, `.env` 파일 만들기 |
+| 6/7 Ollama | 꺼져 있으면 켜고, `gemma3:4b`·`bge-m3` 내려받기(약 4.5GB). Docker 확인 |
+| 7/7 점검 | `uv run check.py --quick` 결과 출력 → JupyterLab 실행 |
+
+- 처음엔 5~30분 걸립니다(대부분 모델 내려받기). 인터넷이 느리면 `SKIP_MODELS=1 bash setup.sh`로 모델을 건너뛰고 나중에 다시 실행합니다.
+- 7/7 점검에서 Kiro·API 키가 `[실패]`로 나오는 건 3·4단계를 아직 안 해서입니다. 정상입니다.
+- 멈추면 화면의 `❌` 메시지와 같은 폴더의 **`setup.log`** 파일을 강사에게 보여 주세요.
+- Ollama가 없다면 setup.sh가 설치 방법을 알려 줍니다(4-1 참고). 설치 후 `bash setup.sh`를 다시 실행하면 모델을 받습니다.
+
+**setup.sh가 멈출 때**
+
+| 메시지 | 해결 |
+|---|---|
+| `Git Bash(또는 MSYS)에서 실행했습니다` | 시작 메뉴에서 **Ubuntu**를 열고 그 창에서 실행 |
+| `WSL 1에서 실행 중입니다` | PowerShell(관리자)에서 `wsl --set-version Ubuntu 2` |
+| `Windows 드라이브(/mnt/c/...) 안에서 실행했습니다` | `cd ~` 후 저장소를 다시 받기 (화면 안내 그대로) |
+| `'curl'(또는 git) 명령이 없습니다` | Ubuntu: `sudo apt update && sudo apt install -y curl git` / macOS: `xcode-select --install` |
+| `uv 설치에 실패했습니다`, `패키지 설치(uv sync)에 실패했습니다` | 인터넷(학교 Wi-Fi 로그인 등) 확인 후 다시 실행. 받은 것은 이어서 받습니다 |
+| `저장 공간이 ...GB 남았습니다` | 공간을 비우고 다시 실행 (권장 20GB) |
+| `일부 패키지를 불러오지 못했습니다` | `rm -rf .venv` 후 `bash setup.sh` |
+| `uv가 설치되어 있지만 실행되지 않습니다` | 화면의 `rm -f ...` 명령 실행 후 다시 |
+| 끝났는데 새 창에서 `uv: command not found` | 터미널(Ubuntu 창)을 닫았다 다시 열기 |
+
+**Python을 따로 설치하지 않아도 됩니다**
+
+| | 위치 | 바뀌는 것 |
+|---|---|---|
+| 컴퓨터에 원래 있는 Python (macOS 3.9, Ubuntu 3.10·3.12 등) | `/usr/bin/python3` | 그대로 둡니다 |
+| 실습용 Python 3.12 | uv가 관리 (`~/.local/share/uv`) | 새로 받습니다. 관리자 암호 필요 없음 |
+| 실습 패키지, 실습용 pip | `labs/.venv/` | 여기에만 설치합니다 |
+
+- 터미널에서 `python3 --version`을 치면 실습 뒤에도 원래 버전이 나옵니다. 정상입니다.
+- 그래서 실습 명령은 항상 **`uv run ...`** 으로 시작합니다. 그냥 `python3 ...`이나 `pip install ...`을 치면 원래 있던 Python으로 실행되어 `SyntaxError`, `No module named ...`, `externally-managed-environment` 같은 오류가 납니다.
+- 패키지를 더 설치하고 싶으면 `labs` 폴더에서 `uv pip install 패키지이름`. (`setup.sh`를 다시 실행해도 지워지지 않습니다. 저장소 파일은 바뀌지 않아 `git pull`도 문제없습니다)
+- JupyterLab·Kiro 노트북 안에서는 신경 쓸 필요가 없습니다. 노트북은 `labs/.venv`의 Python 3.12로 돕니다.
+
+아래 1~6은 setup.sh가 하는 일을 하나씩 직접 하는 방법입니다. setup.sh가 끝났다면 3번(git 등록)만 하고 3단계로 넘어가세요.
+
+### 직접 하기
 
 1. uv 설치 (Windows는 Ubuntu 창, macOS는 터미널):
 
@@ -156,7 +242,7 @@ kiro-cli mcp list         # aws-knowledge, playwright가 보이면 OK
 
 | Windows (Ubuntu 창) | macOS |
 |---|---|
-| `curl -fsSL https://ollama.com/install.sh \| sh` | https://ollama.com/download 에서 앱을 받아 설치하고 실행 |
+| `sudo apt install -y zstd && curl -fsSL https://ollama.com/install.sh \| sh` | https://ollama.com/download 에서 앱을 받아 설치하고 실행 |
 
 #### 모델 받기
 
@@ -233,7 +319,7 @@ uv run python -m common.llm --provider gemini "한 문장으로 인사해 줘"
 
 ```bash
 cd ~
-curl "https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip" -o awscliv2.zip
+curl "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip" -o awscliv2.zip   # 대부분 x86_64, ARM 노트북은 aarch64
 unzip -q awscliv2.zip && sudo ./aws/install && rm -rf aws awscliv2.zip
 aws --version
 ```
@@ -251,7 +337,7 @@ aws --version
 
 ### Docker 설치
 
-Docker는 프로그램을 실행 환경째 묶어(이미지) 어디서나 똑같이 실행하게 해 주는 도구입니다. 3일차에 이미지를 만들어 AWS에 서버리스로 배포해 봅니다.
+Docker는 프로그램을 실행 환경째 묶어(이미지) 어디서나 똑같이 실행하게 해 주는 도구입니다. 3일차에는 DB(PostgreSQL)를 띄우는 데 쓰고, 4일차에는 이미지를 만들어 AWS에 서버리스로 배포해 봅니다.
 
 | Windows | macOS |
 |---|---|
@@ -311,7 +397,7 @@ uv run jupyter lab
 
 ### 방법 2. Kiro IDE
 
-1. **확장 설치** (처음 한 번): Kiro 왼쪽 확장(Extensions) 메뉴에서 **Python**(ms-python)과 **Jupyter**(ms-toolsai)를 검색해 설치합니다. 터미널로 하려면:
+1. **확장 설치** (처음 한 번): Kiro 왼쪽 확장(Extensions) 메뉴에서 **Python**(ms-python)과 **Jupyter**(ms-toolsai)를 검색해 설치합니다. 터미널로 하려면(macOS 터미널, Windows는 PowerShell):
 
 ```bash
 kiro --install-extension ms-python.python
@@ -333,7 +419,11 @@ kiro --install-extension ms-toolsai.jupyter
 | 확장을 설치했는데 커널 목록이 비어 있음 | Reload Window |
 | 목록에 `.venv`가 없음 | 터미널에서 `uv sync` 후 Reload Window. 그래도 없으면 `Python: Select Interpreter` → Enter interpreter path → `labs/.venv/bin/python` |
 
-> Windows는 Kiro IDE가 WSL 안의 `.venv`를 바로 잡지 못할 수 있습니다. 그때는 방법 1(브라우저)을 쓰세요.
+> **Windows**: Kiro IDE는 Windows에, 실습 폴더는 WSL(Ubuntu) 안에 있습니다.
+> - Kiro IDE에서 File → Open Folder → 주소창에 `\\wsl.localhost\Ubuntu\home\내이름\dongui-2026-winter-ai-camp-labs\labs` 를 넣어 엽니다(`내이름`은 Ubuntu 사용자 이름. Ubuntu 창에서 `explorer.exe .`를 치면 지금 폴더가 탐색기로 열려 주소를 복사할 수 있습니다).
+> - 이렇게 열면 **파일 보기·고치기, Kiro 채팅, Steering, Specs**는 그대로 됩니다.
+> - **노트북 실행**은 Kiro가 WSL 안의 `.venv`를 잡지 못할 수 있어 **방법 1(브라우저)** 을 씁니다.
+> - Hook이 실행하는 명령(예: `uv run ...`)은 Windows 쪽에서 돌아 `uv`를 찾지 못할 수 있습니다. 2일차 Hook 실습이 안 되면 강사 화면으로 함께 봅니다.
 
 ## 마지막 점검
 

@@ -2,6 +2,20 @@
 
 React나 FastAPI를 배우는 시간이 아닙니다. **이미 돌아가는 서비스 템플릿**을 띄워 보고, Kiro에게 시켜 내 주제로 바꾼 뒤 인터넷에 배포합니다.
 
+## 오늘 나오는 말 (한 줄 설명)
+
+| 말 | 뜻 |
+|---|---|
+| git / GitHub | 파일의 바뀐 기록을 남기는 도구 / 그 기록을 인터넷에 올려 두는 곳. Vercel이 여기서 코드를 가져갑니다 |
+| 배포 | 내 노트북에서 돌던 것을 인터넷 주소로 누구나 열 수 있게 올리는 것 |
+| 서버리스 | 서버 컴퓨터를 직접 켜 두지 않고, 요청이 올 때만 잠깐 실행되고 쓴 만큼만 내는 방식 |
+| 환경변수 | 코드 밖에 두는 설정 값(키, 주소). 로컬은 `.env.local`, 배포는 Vercel 화면에 넣습니다 |
+| fetch | 화면이 API 주소로 데이터를 달라고 요청하는 것 |
+| Docker 이미지 | 프로그램과 필요한 것 전부를 한 덩어리로 묶은 것. 어디서나 똑같이 돕니다 |
+| ECR / Lambda / 함수 URL | AWS의 이미지 보관소 / 요청이 오면 이미지를 실행하는 서버리스 서비스 / 그 함수를 부르는 인터넷 주소 |
+| 에뮬레이터 (Floci) | 진짜 AWS 대신 내 노트북에서 AWS처럼 대답해 주는 프로그램 |
+| Redeploy | 환경변수를 바꾼 뒤 Vercel에서 다시 배포하는 버튼 |
+
 ## 서비스 구조 (3계층)
 
 ```
@@ -40,26 +54,24 @@ Neon은 쓰지 않을 때 자동으로 멈추고 요청이 오면 켜지는 **�
 
 ## 1. 로컬에서 띄우기 (약 10분)
 
-준비: 1일차 세팅(Docker Desktop, Node.js, uv)이 끝나 있어야 합니다. 명령은 모두 `labs` 폴더 기준입니다.
+준비: 1일차 세팅(Docker Desktop, Node.js, uv)이 끝나 있어야 합니다. 아래를 위에서부터 그대로 실행합니다.
 
 ```bash
-cd labs/day4
-docker compose up -d                       # PostgreSQL + Floci 실행
-
-cd ..                                      # labs 폴더로
-uv run python tools/generate_power.py      # 수업용 데이터 (이미 했으면 건너뜀)
-uv run python day4/db/load_to_postgres.py   # DB에 넣기 (약 5초)
-
-cd day4/lambda
-bash deploy_floci.sh                       # 예측 모델 Lambda 배포 (처음 2~3분)
+cd ~/dongui-2026-winter-ai-camp-labs/labs
+(cd day3 && docker compose down)            # 3일차 것을 끄기 (Floci 포트 4566이 겹침)
+(cd day4 && docker compose up -d)           # PostgreSQL + Floci 실행
+uv run python day4/db/load_to_postgres.py   # DB에 넣기 (약 4초)
+bash day4/lambda/deploy_floci.sh            # 예측 모델 Lambda 배포 (처음 2~3분, 다음부터 약 13초)
 #   → 마지막에 나오는 PREDICT_URL=... 줄을 복사
 
-cd ../service
-cp .env.example .env.local                 # 설정 파일 만들기
+cd day4/service
+cp .env.example .env.local                  # 설정 파일 만들기
 #   .env.local 을 열어 PREDICT_URL 과 LLM 키를 넣는다 (키가 없으면 LLM_PROVIDER=ollama)
 npm install
-npm run dev                                # http://localhost:3000
+npm run dev                                 # http://localhost:3000
 ```
+
+> **Gemini 키 이름 주의**: 노트북(`labs/.env`)에서는 `GEMINI_API_KEY`, 이 서비스(`.env.local`, Vercel)에서는 **`GOOGLE_GENERATIVE_AI_API_KEY`** 입니다. 값은 같은 키를 넣습니다.
 
 확인할 것
 
@@ -69,18 +81,33 @@ npm run dev                                # http://localhost:3000
 | 사용량 예측 | "예측하기" → 예측 kW 와 실제 kW (2025-04-09 14시: 예측 121.8, 실제 126.8) |
 | 에너지 도우미 | "지난주 전기를 가장 많이 쓴 설비는?" → 표와 같은 답 |
 
-## 2. 인터넷에 배포하기 [검증 필요: 실제 Vercel·Neon·AWS 계정으로는 아직 돌려 보지 않음]
+## 2. 인터넷에 배포하기
 
 ### 2-1. GitHub에 올리기
 
-1. GitHub에서 **새 저장소(Private)** 를 만듭니다.
-2. `service` 폴더를 그 저장소로 올립니다(Kiro에게 "service 폴더를 새 GitHub 저장소로 올려 줘"라고 시켜도 됩니다).
-   - `.env.local` 은 올라가지 않습니다(`.gitignore`). **키가 GitHub에 올라가면 바로 폐기하고 새로 발급**하세요.
+`service` 폴더를 **내 프로젝트 폴더로 복사해** 나만의 비공개 저장소로 올립니다. 이후 미니 프로젝트도 이 폴더에서 합니다.
+
+처음 한 번, GitHub 계정(https://github.com 무료 가입)과 터미널 로그인이 필요합니다.
+
+```bash
+brew install gh          # GitHub 명령 도구 (macOS·WSL 모두 Homebrew로)
+gh auth login            # GitHub.com → HTTPS → Login with a web browser → 화면의 코드를 브라우저에 입력
+```
+
+```bash
+cp -r ~/dongui-2026-winter-ai-camp-labs/labs/day4/service ~/my-energy-service
+cd ~/my-energy-service
+git init && git add . && git commit -m "첫 배포"
+gh repo create my-energy-service --private --source=. --push
+```
+
+- `.env.local`, `node_modules`는 올라가지 않습니다(`.gitignore`). **키가 GitHub에 올라가면 바로 폐기하고 새로 발급**하세요.
+- Kiro에게 "이 폴더를 GitHub 비공개 저장소로 올려 줘"라고 시켜도 됩니다(`gh auth login`은 먼저 해 둡니다).
 
 ### 2-2. Vercel에서 가져오기
 
 1. https://vercel.com 에 GitHub 계정으로 가입(Hobby, 무료) → **Add New → Project** → 방금 만든 저장소 **Import**.
-2. Framework는 Next.js로 자동 인식됩니다. **Deploy**.
+2. Framework는 Next.js로 자동 인식됩니다. Root Directory는 그대로(`./`) 두고 **Deploy**.
 
 ### 2-3. DB 만들기 (Vercel 안에서, 따로 가입 없음)
 
@@ -89,15 +116,15 @@ npm run dev                                # http://localhost:3000
 3. 내 노트북에서 Neon 에 데이터를 넣습니다.
 
 ```bash
-cd labs
+cd ~/dongui-2026-winter-ai-camp-labs/labs
 DATABASE_URL="복사한 주소" uv run python day4/db/load_to_postgres.py
 ```
 
 ### 2-4. 예측 모델 (AWS Lambda)
 
 ```bash
-cd labs/day4/lambda
-REGION=ap-northeast-2 bash deploy_aws.sh     # 마지막에 나오는 PREDICT_URL 복사
+cd ~/dongui-2026-winter-ai-camp-labs/labs
+REGION=ap-northeast-2 bash day4/lambda/deploy_aws.sh     # 마지막에 나오는 PREDICT_URL 복사
 ```
 
 - 과정용 AWS 계정에 ECR·Lambda·IAM 권한이 있어야 합니다. 권한이 없으면 강사 시연으로 대신합니다.
@@ -134,7 +161,9 @@ Vercel 프로젝트 Settings → Environment Variables 에 넣고 **Redeploy**.
 | 챗봇 | "챗봇이 역률이 낮은 설비를 물으면 표의 숫자로 답하게 instructions 를 고쳐 줘" |
 | 디자인 | "카드 색과 글자 크기를 공장 관제 화면처럼 바꿔 줘" |
 
-바꾼 뒤 `npm run build` 가 통과하는지 확인하고 GitHub 에 올리면 Vercel 이 자동으로 다시 배포합니다.
+바꾼 뒤 `npm run build` 가 통과하는지 확인하고 GitHub 에 올리면(`git add . && git commit -m "바꾼 내용" && git push`) Vercel 이 자동으로 다시 배포합니다.
+
+Specs를 처음 써 본다면 [`specs-example/`](specs-example/)의 예시(드롭다운 추가)를 Kiro 프로젝트의 `.kiro/specs/` 에 복사해 보고 시작하세요.
 
 ## 문제 해결
 
@@ -144,15 +173,7 @@ Vercel 프로젝트 Settings → Environment Variables 에 넣고 **Redeploy**.
 | "PREDICT_URL 이 설정되지 않았습니다" | `.env.local` 에 PREDICT_URL 넣고 `npm run dev` 다시 실행 |
 | 예측 서버 오류 / 연결 실패 | `docker compose ps` 로 floci 확인 → `bash deploy_floci.sh` 다시 실행 (Floci 를 껐다 켜면 함수가 사라짐) |
 | 챗봇 "API_KEY 가 없습니다" | `.env.local` 에 키 넣기, 또는 `LLM_PROVIDER=ollama` (로컬만) |
+| `docker compose up -d`에서 `port is already allocated` | 3일차 것이 켜져 있습니다. `cd ../day3 && docker compose down` 후 다시 |
+| `git push`에서 아이디·비밀번호를 물음 | `gh auth login`을 먼저 하고 다시 (GitHub 비밀번호로는 push가 안 됩니다) |
 | `docker push` 실패 (HTTPS 오류) | Floci 를 이 폴더의 docker-compose 로 띄웠는지 확인 (`FLOCI_SERVICES_ECR_URI_STYLE=path` 필요) |
 
-## 확인 상태 (2026-12-12, 맥 M1 · Rancher Desktop Docker 29)
-
-| 항목 | 결과 |
-|---|---|
-| `npm run build`, `npm run lint` | 통과 |
-| 로컬 DB 적재 | 46,813행, 약 4초 |
-| Lambda 이미지 빌드 → Floci ECR push → 함수 생성 → 함수 URL 호출 | 성공 (이미지 약 1.3GB, 배포 약 13초) |
-| `/api/usage`, `/api/predict`(Floci), `/api/chat`(Ollama) | 동작 |
-| 키 없을 때 `/api/chat` | 발급 주소가 담긴 오류(500) |
-| Vercel·Neon·실제 AWS 배포, Gemini·Upstage 실제 호출, Windows(WSL) | **검증 필요** |

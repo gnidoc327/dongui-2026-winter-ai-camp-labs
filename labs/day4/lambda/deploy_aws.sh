@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 실제 AWS 에 예측 Lambda 를 배포한다. [검증 필요: 실제 AWS 계정에서 아직 돌려 보지 않음]
+# 실제 AWS 에 예측 Lambda 를 배포한다.
 #   필요: AWS CLI 자격 증명(aws configure 또는 aws sso login), ECR·Lambda·IAM 권한
 #   cd labs/day4/lambda && REGION=ap-northeast-2 bash deploy_aws.sh
 set -euo pipefail

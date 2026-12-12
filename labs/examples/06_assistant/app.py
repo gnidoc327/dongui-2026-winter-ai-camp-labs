@@ -7,6 +7,7 @@
 LLM:   labs/.env 의 LLM_PROVIDER (gemini 권장. 작은 로컬 모델은 도구를 잘못 고를 때가 있음)
 """
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -20,13 +21,16 @@ from common.llm import chat, get_provider  # noqa: E402
 from common.tariff import add_cost  # noqa: E402
 
 h = add_cost(_shared.power(_shared.DEFAULT_SOURCE))
+_hours = h.groupby(h.ts.dt.normalize()).ts.nunique()
+h = h[h.ts.dt.normalize().isin(_hours[_hours >= 20].index)]  # 마지막 날처럼 몇 시간만 있는 날은 뺀다
 NAMES = sorted(h.equipment.unique())
+FIRST, LAST = h.ts.min().strftime("%Y-%m-%d"), h.ts.max().strftime("%Y-%m-%d")
 
 
 def _day(day: str) -> pd.DataFrame:
     d = h[h.ts.dt.strftime("%Y-%m-%d") == day]
     if d.empty:
-        raise ValueError(f"{day}에는 데이터가 없습니다 (2024-12-01 ~ 2025-04-29)")
+        raise ValueError(f"{day}에는 데이터가 없습니다 ({FIRST} ~ {LAST}). 날짜를 모르면 find_unusual_days를 먼저 부르세요")
     return d
 
 
@@ -53,24 +57,37 @@ def get_top_equipment(day: str, n: int = 3) -> list:
 def compare_week(day: str, equipment: str) -> dict:
     """설비 하나의 그날 사용량·평균 역률을 1주 전 같은 요일과 비교."""
     _check(equipment)
+    _day(day)  # 데이터 기간 밖이면 오류로 알려 준다
     t = pd.Timestamp(day)
     out = {}
-    for label, dt in (("오늘", t), ("1주전", t - pd.Timedelta(days=7))):
+    for label, dt in (("그날", t), ("1주전", t - pd.Timedelta(days=7))):
         d = h[(h.ts.dt.normalize() == dt) & (h.equipment == equipment)]
-        out[label] = {"kwh": round(d.energy_kwh.sum(), 1), "역률": round(d.power_factor.mean(), 1)}
+        out[label] = {"날짜": dt.strftime("%Y-%m-%d"), "kwh": round(d.energy_kwh.sum(), 1),
+                      "역률": round(d.power_factor.mean(), 1)}
     return out
 
 
 def get_month_cost(month: str) -> dict:
-    """한 달(YYYY-MM) 전체 사용량·요금·탄소(kg)와 최대부하 시간대 요금 비중."""
+    """한 달(YYYY-MM) 전체 사용량·요금·탄소(톤)와 최대부하 시간대 요금 비중."""
     d = h[h.ts.dt.strftime("%Y-%m") == month]
     if d.empty:
         raise ValueError(f"{month}에는 데이터가 없습니다 (2024-12 ~ 2025-04)")
-    return {"kwh": round(d.energy_kwh.sum()), "cost_krw": int(d.cost_krw.sum()), "co2_kg": round(d.co2_kg.sum()),
+    return {"kwh": round(d.energy_kwh.sum()), "cost_krw": int(d.cost_krw.sum()), "co2_ton": round(d.co2_kg.sum() / 1000, 1),
             "최대부하_요금비중_%": round(d[d.load_type == "최대부하"].cost_krw.sum() / d.cost_krw.sum() * 100, 1)}
 
 
-TOOLS = {f.__name__: f for f in (get_usage, get_top_equipment, compare_week, get_month_cost)}
+def find_unusual_days(equipment: str) -> dict:
+    """날짜를 모를 때: 설비 하나의 일평균 역률이 가장 낮았던 날 3개와 사용량이 가장 많았던 날 3개."""
+    _check(equipment)
+    d = h[h.equipment == equipment].groupby(h.ts.dt.strftime("%Y-%m-%d")).agg(
+        kwh=("energy_kwh", "sum"), 역률=("power_factor", "mean")).dropna()
+    d = d[d.kwh >= d.kwh.median() * 0.5]  # 쉬는 날(거의 안 쓴 날)은 역률이 원래 낮으니 뺀다
+    return {"역률_낮은날": d.nsmallest(3, "역률").round(1).reset_index(names="day").to_dict("records"),
+            "사용량_많은날": d.nlargest(3, "kwh").round(1).reset_index(names="day").to_dict("records"),
+            "평소_일평균": {"kwh": float(round(d.kwh.median(), 1)), "역률": float(round(d.역률.median(), 1))}}
+
+
+TOOLS = {f.__name__: f for f in (get_usage, get_top_equipment, compare_week, get_month_cost, find_unusual_days)}
 TOOL_DOC = "\n".join(f"- {n}({', '.join(f.__code__.co_varnames[:f.__code__.co_argcount])}): {f.__doc__}"
                      for n, f in TOOLS.items())
 
@@ -107,12 +124,26 @@ def decide(prompt: str) -> dict:
     return {}
 
 
+def write_answer(message: str, notes: list) -> str:
+    """도구 고르기를 끝내고, 지금까지의 도구 결과만으로 답을 쓰게 한다."""
+    return chat(f"""사용자 질문: {message}
+도구 결과: {json.dumps(notes, ensure_ascii=False)}
+
+도구 결과에 있는 숫자와 날짜만 그대로 옮겨 한국어로 2~4문장으로 답하세요.
+질문 중 도구 결과로 확인할 수 없는 부분(예: 원인)이 있으면 마지막 문장에서 그 부분만 "데이터만으로는 알 수 없습니다"라고 덧붙이세요.""",
+                temperature=0.0, max_tokens=400).strip()
+
+
+HAS_DATE = re.compile(r"\d{4}-\d{2}|\d{1,2}\s*월")
+
+
 def answer(message: str, history: list, max_steps: int = 5):
     notes, log = [], []
     for step in range(max_steps):
         decision = decide(f"""당신은 공장 에너지 데이터 조수입니다. 아래 도구를 쓸 수 있습니다.
 {TOOL_DOC}
 설비 이름 목록: {NAMES}
+데이터 기간: {FIRST} ~ {LAST} (이 밖의 날짜는 없습니다. 질문에 날짜가 없으면 find_unusual_days로 먼저 찾으세요)
 
 사용자 질문: {message}
 지금까지 도구 결과: {json.dumps(notes, ensure_ascii=False)}
@@ -131,15 +162,25 @@ def answer(message: str, history: list, max_steps: int = 5):
             log.append("✅ 답 작성")
             return decision["answer"], "\n".join(log)
         name, args = decision.get("tool"), decision.get("args", {}) or {}
+        if any(n.get("tool") == name and n.get("args") == args for n in notes):
+            # 작은 모델은 답을 쓰지 않고 같은 도구를 되풀이할 때가 많다 → 고르기를 끝내고 답만 쓰게 한다
+            log.append(f"⚠️ 같은 도구({name})를 또 불러서, 지금까지 결과로 답을 쓰게 함")
+            break
         try:
             if name not in TOOLS:
                 raise ValueError(f"'{name}'라는 도구는 없습니다. {list(TOOLS)} 중에서 고르세요.")
+            if "day" in args and not HAS_DATE.search(message) and not any("tool" in n for n in notes):
+                # 질문에 날짜가 없는데 날짜를 지어 넣은 경우
+                raise ValueError("질문에 날짜가 없습니다. find_unusual_days(equipment)로 먼저 날짜를 찾으세요.")
             result = TOOLS[name](**args)
         except Exception as e:  # 이름·인자가 틀리면 오류를 알려 주고 다시 고르게 한다
             result = f"오류: {e}"
-        log.append(f"🔧 {step + 1}. {name}({json.dumps(args, ensure_ascii=False)})\n   → {json.dumps(result, ensure_ascii=False)[:200]}")
+        log.append(f"🔧 {step + 1}. {name}({json.dumps(args, ensure_ascii=False)})\n   → {json.dumps(result, ensure_ascii=False, default=str)[:200]}")
         notes.append({"tool": name, "args": args, "result": result})
-    return "도구를 여러 번 불렀지만 답을 정리하지 못했습니다. 질문을 더 구체적으로 해 주세요.", "\n".join(log)
+    if any("tool" in n and not str(n["result"]).startswith("오류") for n in notes):
+        log.append("✅ 답 작성 (도구 결과로)")
+        return write_answer(message, notes), "\n".join(log)
+    return "도구로 필요한 숫자를 찾지 못했습니다. 날짜(예: 2025-03-12)나 설비 이름을 넣어 다시 물어봐 주세요.", "\n".join(log)
 
 
 with gr.Blocks(title="공장 에너지 AI 어시스턴트") as demo:
@@ -152,7 +193,8 @@ with gr.Blocks(title="공장 에너지 AI 어시스턴트") as demo:
                 additional_outputs=[tool_log],
                 examples=["2025-03-12에 전기를 제일 많이 쓴 설비 3개 알려 줘",
                           "2025-02-12 3호기 역률이 지난주랑 비교해서 어땠어?",
-                          "2025년 1월 전기요금은 얼마였어?"],
+                          "2025년 1월 전기요금은 얼마였어?",
+                          "3호기 역률이 떨어진 적 있어?"],
                 api_name="chat",
             )
         with gr.Column(scale=2):

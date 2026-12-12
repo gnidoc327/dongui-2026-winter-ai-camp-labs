@@ -3,6 +3,9 @@
 Thumbs.db
 .idea/
 
+# 설치 기록
+setup.log
+
 # Python
 __pycache__/
 *.pyc
