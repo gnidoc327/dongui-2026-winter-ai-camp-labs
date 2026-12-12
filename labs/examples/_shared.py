@@ -10,6 +10,8 @@ import os
 import sys
 from pathlib import Path
 
+import pandas as pd
+
 LABS = Path(__file__).resolve().parent.parent
 if str(LABS) not in sys.path:
     sys.path.insert(0, str(LABS))
@@ -38,6 +40,13 @@ def available_sources() -> list[str]:
 
 
 def power(label: str, freq: str = "1h", **kwargs):
+    for k in ("start", "end"):   # 날짜를 잘못 적으면 이유 없는 "Error" 대신 알아볼 수 있는 안내
+        if kwargs.get(k):
+            try:
+                pd.Timestamp(kwargs[k])
+            except ValueError:
+                import gradio as gr
+                raise gr.Error(f"날짜 '{kwargs[k]}' 를 읽지 못했습니다. 2025-03-03 처럼 적어 주세요.") from None
     return load_power(freq, source=SOURCES.get(label, "sim"), **kwargs)
 
 

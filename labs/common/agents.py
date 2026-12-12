@@ -174,6 +174,17 @@ def describe_tools(tools: dict[str, Callable]) -> str:
     return "\n".join(lines)
 
 
+
+def _ask_json(prompt: str, **kwargs):
+    """chat_json + 작은 모델이 형식을 어겨도 멈추지 않게: 실패하면 {}, [{...}] 처럼 싸서 주면 꺼내 쓴다."""
+    try:
+        out = chat_json(prompt, **kwargs)
+    except ValueError:
+        return {}
+    if isinstance(out, list) and len(out) == 1 and isinstance(out[0], dict):
+        return out[0]
+    return out
+
 @dataclass
 class Agent:
     name: str
@@ -186,7 +197,7 @@ class Agent:
         """도구를 골라 쓰고(반복) 최종 답을 낸다."""
         self.log = []
         for step in range(max_steps):
-            decision = chat_json(
+            decision = _ask_json(
                 f"""당신은 '{self.name}'입니다. {self.role}
 {DATE_HINT}
 쓸 수 있는 도구:
@@ -244,7 +255,7 @@ class Orchestrator:
     def route(self, question: str) -> list[str]:
         """질문을 보고 필요한 전문가 이름 목록을 고른다 (지휘자의 판단 — 3-6에서 증류할 대상)."""
         guide = "\n".join(f"- {k}: {v}" for k, v in EXPERT_GUIDE.items())
-        out = chat_json(
+        out = _ask_json(
             f"""당신은 공장 에너지 팀의 지휘자입니다. 질문에 답하는 데 필요한 전문가를 1~3명 고르세요.
 전문가:
 {guide}
@@ -252,7 +263,11 @@ class Orchestrator:
 질문: {question}
 형식: {{"experts": ["전문가 이름", ...]}}""", provider=self.provider)
         names = out.get("experts", []) if isinstance(out, dict) else out
-        picked = [n for n in names if n in self.experts]
+        if isinstance(names, str):     # "설비 진단가" 처럼 글자 하나로 준 경우
+            names = [names]
+        if not isinstance(names, list):
+            names = []
+        picked = [n for n in names if isinstance(n, str) and n in self.experts]
         return picked or ["사용량 분석가"]
 
     def ask(self, question: str, verbose: bool = True) -> dict:

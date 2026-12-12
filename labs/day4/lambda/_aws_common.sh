@@ -38,5 +38,5 @@ fi
 export AWS_DEFAULT_REGION=$REGION AWS_PAGER="" AWS_RETRY_MODE=adaptive AWS_MAX_ATTEMPTS=8
 
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text 2>/dev/null) || \
-  die "AWS 로그인이 안 되어 있습니다. 'aws configure' (또는 'aws sso login') 후 다시. 확인: aws sts get-caller-identity"
+  die "AWS 로그인이 안 되어 있습니다. 'aws configure' (또는 'aws sso login', 프로필 이름이 default 가 아니면 export AWS_PROFILE=이름) 후 다시. 확인: aws sts get-caller-identity"
 BUCKET=${BUCKET:-power-predict-models-$ACCOUNT-$REGION}   # 버킷 이름은 전 세계에서 하나뿐이어야 해서 계정 번호를 붙임

@@ -59,7 +59,7 @@ class LLMConfigError(RuntimeError):
 
 
 def load_env(path: Path = ENV_FILE) -> None:
-    """labs/.env 를 읽어 환경변수로 넣는다. 이미 있는 환경변수는 덮어쓰지 않는다."""
+    """labs/.env 를 읽어 환경변수로 넣는다. 이미 값이 있는 환경변수는 덮어쓰지 않는다."""
     if not path.is_file():
         return
     for raw in path.read_text(encoding="utf-8").splitlines():
@@ -67,8 +67,12 @@ def load_env(path: Path = ENV_FILE) -> None:
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
+        key = key.strip()
         value = value.split(" #", 1)[0].strip().strip('"').strip("'")
-        os.environ.setdefault(key.strip(), value)
+        # 빈 줄(GEMINI_API_KEY=)은 건너뛰고, 아직 비어 있는 값은 채운다.
+        # 그래서 키를 파일 아래에 따로 붙여 넣어도, 노트북 실행 중에 키를 넣어도 다음 호출부터 반영된다.
+        if value and not os.environ.get(key):
+            os.environ[key] = value
 
 
 _warned_fallback = False

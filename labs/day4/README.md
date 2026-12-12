@@ -66,7 +66,7 @@ uv run python day4/lambda/check_aws.py      # 예측 서버 검사 → 전부 �
 
 cd day4/service
 cp .env.example .env.local                  # 설정 파일 만들기
-#   .env.local 을 열어 PREDICT_URL 과 LLM 키를 넣는다 (키가 없으면 LLM_PROVIDER=ollama)
+#   .env.local 을 열어 PREDICT_URL 과 LLM 키를 넣는다 (키가 없으면 LLM_PROVIDER=ollama, gemma3:1b 를 쓰는 사람은 OLLAMA_MODEL=gemma3:1b 도)
 npm install
 npm run dev                                 # http://localhost:3000
 # 터미널을 하나 더 열어서:
@@ -133,6 +133,7 @@ bash day4/lambda/update_model.sh                # 원래 설정으로 되돌리�
 ### 2-1. AWS에 예측 서버 올리기 (약 2분)
 
 먼저 AWS 로그인. 강사가 알려 준 방법으로 합니다(`aws configure` 또는 `aws sso login`). 키는 채팅·슬랙에 붙여 넣지 않습니다.
+SSO로 로그인할 때 `aws configure sso`에서 프로필 이름을 물으면 **`default`** 로 넣습니다(다른 이름으로 만들었다면 터미널마다 `export AWS_PROFILE=그이름`).
 
 ```bash
 aws sts get-caller-identity               # 계정 번호가 나오면 로그인 된 것

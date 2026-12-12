@@ -50,7 +50,7 @@ uv run jupyter lab
 | 3-1 | 신경망 MAE 약 5.3, 트리와 평균 내면 약 5.1kW |
 | 3-2 | 그래프 검색 맞힌 개수: A(로컬 LLM 설명문) 1/5, B(코드가 계산한 특징) 5/5 |
 | 3-3 | RAG 없이는 없는 날짜를 지어내고, RAG로는 "86% → 68%, 진상 콘덴서 이상"과 근거 번호 |
-| 3-6 | 스승과 같은 판단: 학습 전 45% → 임베딩 제자 약 83%, 판단 시간 0.5초 → 0.02초 |
+| 3-6 | 스승과 같은 판단: 학습 전 43% → 임베딩 제자 85%(처음 보는 말투 67%), 판단 시간 0.7초 → 0.02초 |
 | 5-2 | 3월 개당 전기원가: 브래킷 38.7 / 커버 50.2 / 하우징 63.2원 |
 
 LLM 답 문장은 실행할 때마다, 그리고 모델(Gemini·Upstage·Ollama)마다 조금씩 다릅니다. 숫자는 코드가 계산하므로 같아야 합니다.
@@ -100,6 +100,8 @@ LLM 답 문장은 실행할 때마다, 그리고 모델(Gemini·Upstage·Ollama)
 | `setup.sh`가 `❌`로 멈춤 | 메시지대로 고친 뒤 `bash setup.sh` 다시. 안 되면 화면과 `setup.log`를 강사에게 |
 | `SyntaxError`, `No module named ...`, `externally-managed-environment` | `python3`·`pip`로 실행한 것입니다. `uv run ...`으로 실행하거나 노트북은 `.venv` 커널로 |
 | `[안내] ... 로컬 ollama(...)로 대신 답합니다` | 오류가 아닙니다. `.env`에 키가 아직 없어 로컬 모델이 대신 답하는 중. 키를 넣으면(가이드 4-2) 사라집니다 |
+| 그 안내 뒤 `model "gemma3:4b" not found` | 로컬 모델을 아직 안 받았습니다. `bash setup.sh` 다시(또는 `ollama pull gemma3:4b`) |
+| `.env`에 키를 넣었는데 반영이 안 됨 | 노트북 메뉴 Kernel → Restart Kernel 후 다시 실행 |
 | 그 안내 뒤 `Connection error` | Ollama가 꺼져 있습니다. macOS는 Ollama 앱 실행, Windows는 Ubuntu 창 하나 더 열어 `ollama serve`. 또는 키를 넣기 |
 | `LLMConfigError: GEMINI_API_KEY ...` | `provider="gemini"`처럼 직접 고른 셀입니다. `.env`에 그 키를 넣기(가이드 4-2) |
 | `[안내] ... upstage로 대신 답합니다` | Gemini 키가 없어 Upstage가 답하는 중(이미지는 로컬 모델로). 계속 Upstage를 쓰려면 `.env`의 `LLM_PROVIDER=upstage` |

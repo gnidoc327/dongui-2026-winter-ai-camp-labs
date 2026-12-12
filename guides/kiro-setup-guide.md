@@ -121,7 +121,8 @@ kiro-cli login --use-device-flow
 한 줄로 값을 넘기는 방법도 있습니다.
 
 ```bash
-kiro-cli login --license pro --identity-provider <과정 Start URL — 강사가 슬랙으로 안내> --region us-east-1
+# "..." 안의 주소를 강사가 알려 준 Start URL로 바꿔 넣으세요
+kiro-cli login --license pro --identity-provider "슬랙으로_받은_Start_URL" --region us-east-1
 ```
 
 ## 5. 동작 확인

@@ -632,7 +632,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--eosin); outline
     <div>
       <h3 style="font-size:21px; color:var(--ink)">제자가 얻는 것</h3>
       <ul class="plain" style="gap:12px; margin-top:16px">
-        <li style="font-size:19px"><strong>속도</strong><span>판단 0.56초 → 0.018초</span></li>
+        <li style="font-size:19px"><strong>속도</strong><span>판단 0.69초 → 0.018초</span></li>
         <li style="font-size:19px"><strong>크기</strong><span>분류기 숫자 3,075개</span></li>
         <li style="font-size:19px"><strong>비용</strong><span>LLM 호출 없이 판단</span></li>
       </ul>
@@ -653,10 +653,11 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--eosin); outline
     <div>
       <h3 style="font-size:21px; color:var(--ink)">스승과 같은 판단을 한 비율 (%)</h3>
       <div class="bars sm" style="margin-top:16px">
-        <div class="bar"><div class="when">학습 전 (본 유형)</div><div class="track"><div class="fill" style="width:162px; background:var(--rule)"></div><div class="val">45</div></div></div>
-        <div class="bar"><div class="when">TF-IDF 제자 (본 유형)</div><div class="track"><div class="fill" style="width:278px"></div><div class="val">77</div></div></div>
-        <div class="bar"><div class="when">임베딩 제자 (본 유형)</div><div class="track"><div class="fill" style="width:300px"></div><div class="val">83</div></div></div>
-        <div class="bar"><div class="when">임베딩 제자 (처음 보는 유형)</div><div class="track"><div class="fill" style="width:155px"></div><div class="val">43</div></div></div>
+        <div class="bar"><div class="when">학습 전 (본 유형)</div><div class="track"><div class="fill" style="width:148px; background:var(--rule)"></div><div class="val">43</div></div></div>
+        <div class="bar"><div class="when">TF-IDF 제자 (본 유형)</div><div class="track"><div class="fill" style="width:300px"></div><div class="val">87</div></div></div>
+        <div class="bar"><div class="when">임베딩 제자 (본 유형)</div><div class="track"><div class="fill" style="width:293px"></div><div class="val">85</div></div></div>
+        <div class="bar"><div class="when">TF-IDF 제자 (처음 보는 유형)</div><div class="track"><div class="fill" style="width:127px"></div><div class="val">37</div></div></div>
+        <div class="bar"><div class="when">임베딩 제자 (처음 보는 유형)</div><div class="track"><div class="fill" style="width:231px"></div><div class="val">67</div></div></div>
       </div>
       <p class="mini" style="margin-top:14px">수업용 질문 234개, 스승은 강사 맥 gemma3:4b. 실행마다 달라질 수 있음.</p>
       <div class="punch" style="margin-top:16px; font-size:17.5px">본 유형은 잘 따라 하지만 <strong>처음 보는 말투에는 아직 약합니다.</strong> 학습 자료의 다양성이 제자의 실력을 정합니다.</div>

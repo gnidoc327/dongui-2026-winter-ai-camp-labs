@@ -79,7 +79,7 @@ except EndpointConnectionError:
         report("fail", "1 로그인", "Floci 에 연결할 수 없음", "labs 폴더에서 (cd day4 && docker compose up -d) 로 Floci 를 켜기")
     finish()
 except Exception as e:  # noqa: BLE001
-    report("fail", "1 로그인", str(e)[:150], "aws configure (또는 aws sso login) 후 aws sts get-caller-identity 로 확인")
+    report("fail", "1 로그인", str(e)[:150], "aws configure (또는 aws sso login, 프로필이 default 가 아니면 export AWS_PROFILE=이름) 후 aws sts get-caller-identity 로 확인")
     finish()
 
 lam = boto3.client("lambda", config=CFG, **KW)
@@ -219,7 +219,7 @@ if TARGET == "aws":
     try:
         limit = lam.get_account_settings()["AccountLimit"]
         conc = limit.get("ConcurrentExecutions", 0)
-        report("ok" if conc >= 50 else "warn", "10 동시 실행 한도", f"계정 전체 {conc}개 (같이 쓰는 학생 모두 합계)",
+        report("ok" if conc >= 100 else "warn", "10 동시 실행 한도", f"계정 전체 {conc}개 (같이 쓰는 학생 모두 합계)",
                "강사에게: 수업 중 429 오류가 나면 Service Quotas 에서 Lambda 동시 실행 한도 증설 필요")
     except ClientError as e:
         report("skip", "10 동시 실행 한도", f"확인할 권한 없음({code_of(e)})")
