@@ -10,6 +10,7 @@ NAME=power-predict
 BUCKET=power-models
 S3_FROM_LAMBDA=${S3_FROM_LAMBDA:-http://floci:4566}   # Lambda 컨테이너 안에서 본 Floci 주소
 
+command -v aws >/dev/null || { echo "❌ AWS CLI 가 없습니다. 세팅 가이드 5단계(AWS CLI 설치) 후 다시."; exit 1; }
 docker info >/dev/null 2>&1 || { echo "❌ Docker 가 꺼져 있습니다. Docker Desktop 을 켜고 다시."; exit 1; }
 curl -s -o /dev/null http://localhost:4566 || { echo "❌ Floci 가 꺼져 있습니다. labs 폴더에서 (cd day4 && docker compose up -d --wait) 후 다시."; exit 1; }
 [ -f model.joblib ] || (cd ../.. && uv run python day4/lambda/train.py)

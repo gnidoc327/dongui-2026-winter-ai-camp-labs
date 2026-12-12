@@ -62,7 +62,7 @@ def forecast(source: str, split: str, days: int, weeks: int = 4):
     fig, ax = plt.subplots(figsize=(10, 3.5))
     ax.plot(test.y, label="실제", lw=1.5)
     ax.plot(pred, label="예측(트리 모델)", lw=1)
-    n_days = test.index.normalize().nunique()   # 데이터 끝(4/30)에서 잘리면 고른 일수보다 짧다
+    n_days = int((test.index.normalize().value_counts() >= 20).sum())   # 하루를 다 채운 날만. 데이터 끝(4/30)에서 잘리면 고른 일수보다 짧다
     ax.set_title(f"공장 전체 전력: {split}부터 {n_days}일 예측"); ax.set_ylabel("kW"); ax.legend()
     fig.tight_layout()
 

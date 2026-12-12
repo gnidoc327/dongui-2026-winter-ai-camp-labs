@@ -17,6 +17,8 @@ bash setup.sh
 `setup.sh`가 컴퓨터·Python·pip를 확인하고, 실습용 Python 3.12와 패키지, 실습 데이터, Ollama 모델까지 준비한 뒤 JupyterLab을 띄웁니다.
 처음엔 5~30분(대부분 모델 내려받기), 다음부터는 몇 초입니다. 자세한 내용과 문제 해결은 [세팅 가이드 2단계](../guides/setup-guide.md#빠른-길-setupsh-한-번-권장).
 
+![setup.sh가 끝난 화면. 1일차 첫 시간에는 Kiro·API 키 줄이 [실패]·[주의]로 나오는 게 정상](../guides/img/setup-02-end.jpg)
+
 다음에 노트북을 다시 열 때:
 
 ```bash
@@ -27,6 +29,8 @@ uv run jupyter lab
 - 셀을 고르고 **Shift + Enter**로 실행합니다. 끝낼 때는 터미널에서 `Ctrl + C` 두 번.
 - Kiro IDE로 열어도 됩니다(커널은 `.venv` 선택). [세팅 가이드 '실습 노트북 여는 법'](../guides/setup-guide.md#실습-노트북-여는-법)
 - Python 파일은 항상 **`uv run ...`** 으로 실행합니다. `python3 파일.py`는 컴퓨터에 원래 있던 오래된 Python을 씁니다.
+
+![JupyterLab에서 2-2 노트북을 실행한 화면. 왼쪽이 파일 목록, 오른쪽이 셀과 실행 결과(그래프)](img/notebook-run.jpg)
 
 ## 수업 전에 할 일
 

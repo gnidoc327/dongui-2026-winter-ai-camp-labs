@@ -10,7 +10,12 @@ export async function POST(request: Request) {
 
   const { messages }: { messages: UIMessage[] } = await request.json();
   // 원본 데이터 대신 집계한 숫자만 LLM에 준다
-  const week = await getUsage("2025-04-07", "2025-04-14");
+  let week;
+  try {
+    week = await getUsage("2025-04-07", "2025-04-14");
+  } catch {
+    return Response.json({ error: "DB에서 사용량을 읽지 못했습니다. /check 화면의 DB 칸을 먼저 확인하세요." }, { status: 500 });
+  }
   const context = week.byEquipment.map((e) => `${e.equipment}: ${e.kwh}kWh, 평균 ${e.avg_kw}kW, 역률 ${e.power_factor}%`).join("\n");
 
   const result = streamText({

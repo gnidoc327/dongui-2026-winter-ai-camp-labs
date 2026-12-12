@@ -47,6 +47,8 @@ Kiro IDE 설치·로그인 절차에 **Kiro CLI** 설치·로그인을 추가한
    - **macOS**: Apple Silicon(M1 이후)·Intel 중 내 노트북에 맞는 것.
 2. 설치 후 Kiro를 실행합니다.
 
+![kiro.dev/downloads 페이지의 IDE 칸. macOS는 Download IDE(또는 내 칩에 맞는 DMG), Windows는 Windows 탭을 누릅니다. 페이지 위쪽의 CLI·Crew 칸은 IDE가 아닙니다](img/kiro-01-download.jpg)
+
 ### 로그인
 
 1. 첫 화면에서 **Sign in**을 누릅니다.

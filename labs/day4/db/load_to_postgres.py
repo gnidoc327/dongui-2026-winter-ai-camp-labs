@@ -37,7 +37,9 @@ def main() -> None:
     print(f"DB: {URL.split('@')[-1]}  /  {len(h):,}행 넣는 중...")
     try:
         conn = psycopg.connect(URL, connect_timeout=10)
-    except psycopg.OperationalError as e:
+    except psycopg.Error as e:  # 메시지에 비밀번호 조각이 섞일 수 있어 형식 오류는 내용을 찍지 않음
+        if not isinstance(e, psycopg.OperationalError):
+            sys.exit("❌ DB 주소 형식이 올바르지 않습니다.\n→ Neon 화면의 주소(postgresql://...)를 처음부터 끝까지 다시 복사해 --ask 로 붙여 넣기")
         where = "Neon 주소를 끝까지 정확히 복사했는지" if "localhost" not in URL else \
                 "labs 폴더에서 (cd day4 && docker compose up -d --wait) 로 postgres 가 켜져(healthy) 있는지"
         sys.exit(f"❌ DB에 연결하지 못했습니다: {str(e).strip().splitlines()[0][:150]}\n→ {where} 확인 후 다시")

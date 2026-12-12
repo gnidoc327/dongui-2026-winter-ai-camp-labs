@@ -119,7 +119,9 @@ cd dongui-2026-winter-ai-camp-labs/labs
 bash setup.sh
 ```
 
-끝나면 JupyterLab이 브라우저에 뜨고, 이 터미널은 JupyterLab이 차지합니다. 다음 명령은 **터미널 창(탭)을 하나 더 열어서** 입력하세요. JupyterLab을 끄려면 이 창에서 `Ctrl + C`를 두 번 누릅니다.
+![setup.sh를 실행한 화면. [1/7]부터 차례로 ✅가 붙으며 진행됩니다](img/setup-01-start.jpg)
+
+끝나면 JupyterLab이 브라우저에 뜨고(Windows는 화면에 나온 `http://localhost:8888/...` 주소를 브라우저에 붙여 넣기), 이 터미널은 JupyterLab이 차지합니다. 다음 명령은 **터미널 창(탭)을 하나 더 열어서** 입력하세요. JupyterLab을 끄려면 이 창에서 `Ctrl + C`를 두 번 누릅니다.
 
 `setup.sh`가 하는 일 (여러 번 실행해도 됩니다. 이미 된 단계는 건너뜁니다):
 
@@ -135,6 +137,9 @@ bash setup.sh
 
 - 처음엔 5~30분 걸립니다(대부분 모델 내려받기). 인터넷이 느리면 `SKIP_MODELS=1 bash setup.sh`로 모델을 건너뛰고 나중에 다시 실행합니다.
 - 7/7 점검에서 Kiro·API 키·Docker가 `[실패]`로 나오는 건 3~5단계를 아직 안 해서입니다. 정상입니다.
+
+![setup.sh가 끝난 화면. 3단계(Kiro)가 [실패], API 키가 [주의]인 것은 아직 안 한 단계라서 정상. 마지막 ✅ 줄이 나오면 성공](img/setup-02-end.jpg)
+
 - 멈추면 화면의 `❌` 메시지와 같은 폴더의 **`setup.log`** 파일을 강사에게 보여 주세요.
 - Ollama가 없다면 setup.sh가 설치 방법을 알려 줍니다(4-1 참고). 설치 후 `bash setup.sh`를 다시 실행하면 모델을 받습니다.
 
@@ -245,7 +250,9 @@ kiro-cli mcp list         # aws-knowledge, playwright가 보이면 OK
 
 | Windows (Ubuntu 창) | macOS |
 |---|---|
-| `sudo apt install -y zstd && curl -fsSL https://ollama.com/install.sh \| sh` | https://ollama.com/download 에서 앱을 받아 설치하고 실행 |
+| `sudo apt install -y zstd && curl -fsSL https://ollama.com/install.sh \| sh` | https://ollama.com/download 에서 **Download manually**를 눌러 앱(.dmg)을 받아 설치하고 실행 |
+
+![Ollama 다운로드 화면(macOS). 앱은 회색 명령 상자 아래 Download manually에서 받습니다](img/setup-03-ollama-download.jpg)
 
 #### 모델 받기
 
@@ -253,7 +260,7 @@ kiro-cli mcp list         # aws-knowledge, playwright가 보이면 OK
 
 | 노트북 메모리 | 받을 모델 | 크기 |
 |---|---|---|
-| macOS 8GB 이상, Windows 16GB 이상(WSL 몫 4GB 이상) | `ollama pull gemma3:4b` | 약 3.3GB |
+| macOS 8GB 이상, Windows는 WSL이 쓰는 메모리 4GB 이상(WSL은 노트북 메모리의 약 절반을 씀. setup.sh가 알아서 판단) | `ollama pull gemma3:4b` | 약 3.3GB |
 | 그보다 작음 | `ollama pull gemma3:1b` (한국어만, 이미지 불가) | 약 0.8GB |
 
 `gemma3:1b`를 쓴다면 `labs/.env`에 `OLLAMA_MODEL=gemma3:1b`를 적어 둡니다(setup.sh는 자동으로 적어 줍니다). 나중에 메모리를 늘려 4b를 쓰게 되면 이 줄을 `OLLAMA_MODEL=`로 비웁니다.
@@ -269,6 +276,8 @@ ollama pull bge-m3
 ```bash
 ollama run gemma3:4b "공장 전력 데이터를 분석할 때 먼저 볼 것을 한 문장으로 알려 줘"
 ```
+
+![ollama run 결과. 한국어 답이 한 문장 나오면 성공](img/setup-04-ollama-run.jpg)
 
 답이 나오면 성공입니다. 대화 모드에 들어갔다면 `/bye`로 나옵니다.
 
@@ -290,6 +299,11 @@ ollama run gemma3:4b "공장 전력 데이터를 분석할 때 먼저 볼 것을
 | **Google Gemini** (기본) | 한국어 + **이미지** 이해. Google 계정으로 바로 발급, 무료 등급(하루 사용량 제한) | https://aistudio.google.com/apikey |
 
 1. 위 주소에서 각각 로그인 → **API 키 만들기** → 키를 복사합니다.
+
+   ![Google AI Studio의 API 키 화면. 오른쪽 위 "API 키 만들기"를 누릅니다(키 값은 가렸습니다)](img/setup-05-gemini-apikey.jpg)
+
+   !["새 키 만들기" 창. 이름은 그대로 두고 "키 만들기" → 만들어진 키를 복사](img/setup-06-gemini-create.jpg)
+
 2. 실습 폴더에서 설정 파일을 만듭니다.
 
 ```bash
@@ -355,6 +369,8 @@ docker --version
 docker run --rm hello-world      # "Hello from Docker!" 가 나오면 성공
 ```
 
+![docker 확인 화면. Hello from Docker!가 보이면 성공](img/setup-07-docker.jpg)
+
 | 증상 | 해결 |
 |---|---|
 | `Cannot connect to the Docker daemon` | Docker Desktop 앱이 켜져 있는지 확인 |
@@ -398,6 +414,8 @@ uv run jupyter lab
 
 브라우저가 열리면 왼쪽 목록에서 노트북을 엽니다. 셀을 고르고 **Shift + Enter**로 실행합니다. 끝낼 때는 터미널에서 `Ctrl + C`.
 
+![JupyterLab에서 00_check_notebook을 실행한 화면. "실습 환경(.venv) 사용: True"가 보이면 준비 완료](img/setup-08-jupyterlab.jpg)
+
 > Windows(WSL)에서 브라우저가 자동으로 안 열리면, 터미널에 나온 `http://localhost:8888/lab?token=...` 주소를 Windows 브라우저에 붙여 넣습니다.
 
 ### 방법 2. Kiro IDE
@@ -419,6 +437,8 @@ kiro --install-extension ms-toolsai.jupyter
 4. 확장을 방금 설치했다면 `Cmd/Ctrl + Shift + P` → **Developer: Reload Window** 로 창을 다시 불러옵니다.
 5. `00_check_notebook.ipynb`를 열고 오른쪽 위 **Select Kernel** → **Python Environments...** → **`.venv`** 를 고릅니다.
 6. 셀을 **Shift + Enter**로 실행해 `실습 환경(.venv) 사용: True`가 나오면 완료입니다. 막히면 같은 화면에서 Kiro 채팅으로 바로 질문할 수 있습니다.
+
+![Kiro IDE에서 labs 폴더와 00_check_notebook을 연 화면. 커널은 오른쪽 위 Select Kernel에서 고릅니다](img/setup-09-kiro-notebook.jpg)
 
 | 증상 | 해결 |
 |---|---|

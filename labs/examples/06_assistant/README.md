@@ -19,6 +19,8 @@ LLM은 `labs/.env`의 `LLM_PROVIDER`(gemini 권장 | upstage | ollama)를 씁니
 
 ## 화면
 
+![예시 질문을 누른 화면: 왼쪽은 답, 오른쪽은 LLM이 부른 도구와 받은 숫자](screenshot.jpg)
+
 - 왼쪽: 채팅 (예시 질문 버튼 4개)
 - 오른쪽: LLM이 부른 도구와 결과
 - 도구: `get_usage`, `get_top_equipment`, `compare_week`, `get_month_cost`, `find_unusual_days`(날짜 없이 물으면 평소와 다른 날 찾기)

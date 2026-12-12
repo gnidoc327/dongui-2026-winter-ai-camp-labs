@@ -143,7 +143,7 @@ def get_trend(equipment: str, end_day: str, days: int = 14) -> dict:
     # 쉬는 날(주말·공휴일)이 앞뒤 한쪽에 몰리면 마모가 아니라 달력 때문에 변화율이 커진다 → 일하는 날만 비교
     # 공휴일 목록 없이: 월~금 중 공장 전체가 평소의 절반도 안 쓴 날을 쉬는 날로 본다
     total = h[(h.ts >= end - pd.Timedelta(days=int(days))) & (h.ts < end)].groupby("date").active_kw.sum()
-    workday = (pd.to_datetime(total.index).dayofweek < 5) & (total > total.median() * 0.5)
+    workday = (pd.to_datetime(total.index).day_of_week < 5) & (total > total.median() * 0.5)
     work = daily[daily.index.isin(total.index[workday])]
     if len(work) < 2:
         raise ValueError(f"{end_day} 앞 {days}일에 비교할 일하는 날이 부족합니다. {DATE_HINT}")

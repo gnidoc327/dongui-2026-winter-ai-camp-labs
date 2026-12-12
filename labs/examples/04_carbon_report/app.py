@@ -60,7 +60,7 @@ def make_report(source: str, start: str, end: str, style: str):
               f"총사용량 **{numbers['총사용량_kWh']:,.0f} kWh** · 총탄소 **{numbers['총탄소_톤']} 톤 CO2** · "
               f"하루 평균 {numbers['하루평균탄소_kg']} kg\n\n{prose}\n\n### 설비별 상위 5\n{table}\n\n"
               f"※ 배출계수 {CO2_KG_PER_KWH} kgCO2/kWh는 수업용 예시 값입니다. 요약·아이디어는 LLM이 쓴 글입니다.")
-    path = Path(tempfile.gettempdir()) / re.sub(r"[^0-9A-Za-z_-]", "-", f"carbon_report_{start}_{end}") + ".md"
+    path = Path(tempfile.gettempdir()) / (re.sub(r"[^0-9A-Za-z_-]", "-", f"carbon_report_{start}_{end}") + ".md")
     path.write_text(report, encoding="utf-8")
     return report, fig, str(path), numbers
 
