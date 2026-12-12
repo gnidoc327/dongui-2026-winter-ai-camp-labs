@@ -228,6 +228,7 @@ npx -y playwright install --with-deps chrome       # playwright MCP가 기본으
 |---|---|
 | aws-knowledge | "S3 버킷에 CSV 파일을 올리는 가장 간단한 방법을 AWS 문서 기준으로 알려줘" |
 | playwright | "브라우저로 https://kiro.dev 를 열어서 첫 화면 제목을 알려줘" |
+| aside (6-6, 선택) | "Aside로 내 Vercel 대시보드를 열어 my-energy-service 프로젝트의 최근 배포 상태를 알려줘" |
 
 처음 도구를 쓸 때 Kiro가 **실행해도 되는지 물어보면 허용**을 누릅니다.
 
@@ -236,6 +237,27 @@ npx -y playwright install --with-deps chrome       # playwright MCP가 기본으
 - **IDE**: 왼쪽의 **유령 + 번개 아이콘**을 눌러 Powers 패널을 엽니다 → **Available Powers**에서 이름을 검색 → 고른 뒤 **+ Install** → **Try the power**로 사용법 안내를 따라 해 봅니다. https://kiro.dev/powers 에서 **Add to Kiro**를 눌러 설치할 수도 있습니다.
 - **CLI**: `kiro-cli --v3`로 대화를 시작한 뒤 `/powers`(설치 목록), `/powers install <이름>`(설치).
 - 수업에서 꼭 설치할 Power는 없습니다. 4일차 AWS 연동 시간에 같이 살펴봅니다.
+
+### 6-6. 브라우저 MCP 하나 더: Aside (선택)
+
+playwright는 **깨끗한 새 브라우저**를 띄웁니다. 그래서 로그인이 필요한 사이트(Vercel 대시보드, Gmail 등)는 못 들어갑니다. **Aside**는 AI 브라우저 앱으로, **내가 로그인해 둔 브라우저**를 Kiro가 그대로 쓰게 해 줍니다. 4일차에 강사가 Vercel 배포 화면을 찍을 때 이것을 썼습니다.
+
+| | playwright MCP | Aside MCP |
+|---|---|---|
+| 어떤 브라우저 | 매번 새로 뜨는 빈 브라우저 (로그인 없음) | 내가 쓰는 Aside 브라우저 (로그인 그대로) |
+| 비용 | 무료 (오픈소스) | 무료 등급: 주 125크레딧. 브라우저 에이전트를 많이 쓰면 크레딧 소모 |
+| 설치 | Node.js + 6-2 명령 한 줄 | Aside 앱(https://aside.com/download, macOS·Windows) + `aside` 명령 |
+| 잘하는 일 | 배포한 **내 사이트** 열어 보기·검사, 같은 확인을 몇 번이고 반복 | 로그인이 필요한 **대시보드 작업**(Vercel 설정, 화면 캡처) |
+| 조심할 것 | 로그인 필요한 곳은 못 감 | **내 계정 권한으로 움직임**: 결제·삭제·권한 변경은 시키지 않기, 비밀번호·인증 코드는 직접 입력, 화면 캡처에 개인정보가 찍힘 |
+
+등록 (macOS 터미널. Aside 앱을 설치하고 로그인한 뒤):
+
+```bash
+curl -fsSL https://releases.aside.com/install.sh | bash     # aside 명령 설치
+kiro-cli mcp add --name aside --command aside --args mcp --scope global
+```
+
+Windows는 Aside 앱이 Windows에 있고 Kiro CLI는 WSL에 있어 연결 방법이 다릅니다. 수업에서는 강사 시연으로 봅니다.
 
 ## 7. 크레딧 아껴 쓰기
 

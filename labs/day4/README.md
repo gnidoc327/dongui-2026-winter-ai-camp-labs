@@ -231,27 +231,71 @@ gh repo create my-energy-service --private --source=. --push
 
 ### 2-5. Vercel에서 가져오고 DB 만들기
 
-1. https://vercel.com 에 GitHub 계정으로 가입(Hobby, 무료) → **Add New → Project** → 방금 만든 저장소 **Import**.
-2. Framework는 Next.js로 자동 인식됩니다. Root Directory는 그대로(`./`) 두고 **Deploy**. (아직 환경변수가 없어 화면에 오류가 나는 게 정상입니다.)
-3. Vercel 프로젝트 → **Storage** → **Create Database** → **Neon**(Postgres) → 무료 플랜으로 만들고 프로젝트에 연결. `DATABASE_URL`이 자동으로 들어갑니다.
-4. Settings → Environment Variables 에서 `DATABASE_URL` 값을 복사해, 내 노트북에서 Neon에 데이터를 넣습니다.
+아래 화면은 강사가 실제로 배포하며 찍은 것입니다(계정 이름 등은 가림). 버튼 위치는 Vercel이 화면을 바꾸면 조금 달라질 수 있습니다.
+
+**① 가져오기(Import)**: https://vercel.com 에 GitHub 계정으로 가입(Hobby, 무료) → **Add New → Project** → 2-4에서 만든 저장소 옆 **Import**.
+
+![Vercel 저장소 가져오기](img/vercel-01-import.jpg)
+
+- 목록에 내 저장소가 없으면 아래 **Adjust GitHub App Permissions** → GitHub 화면에서 **Only select repositories**에 내 저장소를 추가하고 **Save**.
+
+**② 설정 확인 후 Deploy**: Framework(Application Preset)는 **Next.js**로 자동 인식됩니다. Root Directory는 그대로(`./`), 환경변수는 비운 채 **Deploy**.
+
+![프로젝트 설정](img/vercel-02-configure.jpg)
+
+- 처음이면 **이메일 본인 확인**(6자리 코드)이나 **2FA(2단계 로그인) 안내** 창이 뜰 수 있습니다. 코드는 가입 메일에서 확인하고, 2FA 안내는 나중에 해도 됩니다(Remind Me).
+- 30초~1분이면 **Deployed to Production**. 아직 DB가 없어 미리보기에 "DB에 연결하지 못했습니다"가 보이는 게 정상입니다. 미리보기 그림의 한글이 네모로 깨지는 건 Vercel 미리보기 문제이고 실제 사이트는 정상입니다.
+
+![첫 배포 완료](img/vercel-03-deployed.jpg)
+
+**③ DB 만들기**: **Continue to Project** → 왼쪽 **Storage** → **Create Database** → **Neon** → Continue.
+
+![Storage에서 Neon 고르기](img/vercel-04-storage-neon.jpg)
+
+- 약관 **Accept and Create** → 지역(Region)은 **Washington, D.C.(기본값) 그대로**(Vercel 서버가 있는 곳이라 가장 빠름) → **Managed Better Auth는 끔** → **Free** 플랜 → Continue → 이름(예: `energy-db`) → **Create**.
+
+![Neon 설정과 무료 플랜](img/vercel-05-neon-plan.jpg)
+
+- 다 만들면 **Connect a Project** 창이 나옵니다. Project가 내 프로젝트인지 보고, **Connection Name은 비운 채** **Connect**. (이름을 넣으면 변수 이름 앞에 붙어서 `DATABASE_URL`을 못 찾습니다)
+
+![프로젝트에 연결](img/vercel-06-neon-connect.jpg)
+
+**④ Neon에 데이터 넣기**: 연결되면 DB 화면이 나옵니다. **.env.local** 탭에서 **Show secret**을 누르고 `DATABASE_URL=` 뒤의 값(`postgresql://`로 시작)을 복사합니다.
+
+![DB 화면의 연결 주소](img/vercel-07-neon-env.jpg)
 
 ```bash
 cd ~/dongui-2026-winter-ai-camp-labs/labs
 uv run python day4/db/load_to_postgres.py --ask    # 복사한 주소를 붙여 넣고 Enter (화면에 안 보임)
 ```
 
+`완료: 46,813행`이 나오면 성공입니다. 주소는 비밀번호가 들어 있으니 채팅·슬랙에 붙여 넣지 않습니다.
+
 ### 2-6. 환경변수 넣고 다시 배포
 
-Vercel 프로젝트 Settings → Environment Variables 에 넣고 **Deployments → … → Redeploy**.
+프로젝트 왼쪽 **Environment Variables**. Neon이 넣은 변수가 이미 20개쯤 있습니다(`DATABASE_URL`, `PG…`, `POSTGRES_…`, `AWS_…` 등). **우리 앱은 `DATABASE_URL`만 씁니다. 나머지는 지우지 말고 그대로 둡니다.**
 
-| 이름 | 값 |
-|---|---|
-| `DATABASE_URL` | Neon 이 자동으로 넣음 (직접 넣지 않음) |
-| `PREDICT_URL` | 2-2 의 AWS 함수 URL (`…on.aws/`). **Floci 주소(localhost)는 Vercel에서 못 부릅니다** |
-| `LLM_PROVIDER` | `gemini` 또는 `upstage` (Vercel 에서는 `ollama` 불가) |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini 키 |
-| `UPSTAGE_API_KEY` | Upstage 키 (Upstage 를 쓸 때만) |
+![Neon이 넣은 환경변수](img/vercel-08-env-list.jpg)
+
+**Add Environment Variable**로 아래를 넣습니다.
+
+| 이름 | 값 | Type |
+|---|---|---|
+| `LLM_PROVIDER` | `gemini` (또는 `upstage`. Vercel 에서는 `ollama` 불가) | Config |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | Gemini 키 (노트북 `.env`의 `GEMINI_API_KEY`와 **이름이 다름**) | **Secret** |
+| `UPSTAGE_API_KEY` | Upstage 키 (Upstage 를 쓸 때만) | Secret |
+| `PREDICT_URL` | 2-2 의 AWS 함수 URL (`…on.aws/`). **Floci 주소(localhost)는 Vercel에서 못 부릅니다** | Config |
+| `DATABASE_URL` | Neon 이 자동으로 넣음 (직접 넣지 않음) | |
+
+![LLM_PROVIDER 넣기 (Config)](img/vercel-09-add-env.jpg)
+
+![키 넣기 (Secret: 저장하면 다시 볼 수 없음)](img/vercel-10-add-key.jpg)
+
+환경변수는 **다시 배포해야** 적용됩니다. **Deployments** → 맨 위 배포의 **⋯** → **Redeploy** → 창에서 **Redeploy**.
+
+![Redeploy 메뉴](img/vercel-11-redeploy-menu.jpg)
+
+![Redeploy 창. Assigned domains의 주소(프로젝트이름.vercel.app)가 내 사이트 주소](img/vercel-12-redeploy.jpg)
 
 ### 2-7. Vercel 검사
 
@@ -265,6 +309,29 @@ npm run check -- https://my-energy-service.vercel.app --llm    # LLM 까지
 ```
 
 맨 위의 `[검사 대상]`이 `Vercel`인지 확인합니다. ❌가 나오면 처음 나온 것부터 고칩니다.
+
+아래는 AWS 예측 서버를 아직 연결하지 않은 상태의 결과입니다. 설정·DB·LLM은 ✅, `PREDICT_URL`이 없어 예측 쪽만 ❌/⏭️입니다. 2-2의 AWS 주소를 넣고 Redeploy하면 전부 ✅가 됩니다.
+
+![/check 결과 (예측 서버 연결 전)](img/vercel-13-check.jpg)
+
+배포한 사이트. 그래프·표는 Neon의 데이터, 오른쪽 챗봇은 Gemini가 답합니다.
+
+![배포한 사이트와 챗봇](img/vercel-14-site.jpg)
+
+#### Kiro에게 브라우저로 확인시키기 (playwright / Aside MCP)
+
+1일차에 연결한 **playwright MCP**로 배포한 사이트를 Kiro가 직접 열어 보게 할 수 있습니다. 로그인이 필요한 Vercel 대시보드까지 맡기려면 **Aside MCP**(선택, [Kiro 가이드 6-6](../../guides/kiro-setup-guide.md))를 씁니다.
+
+| 하고 싶은 일 | 쓸 것 | Kiro에게 |
+|---|---|---|
+| 내 사이트 `/check`의 ❌ 확인 | playwright | "https://내-주소.vercel.app/check 를 열어 ❌ 항목과 고치는 법을 표로 정리해 줘" |
+| 화면이 잘 나오는지 | playwright | "내 사이트를 열어 그래프와 표가 보이는지, 챗봇에 '지난주 가장 많이 쓴 설비'를 물어 답을 알려 줘" |
+| Vercel 설정 확인 | Aside | "Vercel 대시보드에서 my-energy-service 의 환경변수 이름 목록과 최근 배포 상태를 알려 줘" |
+
+- Aside는 **내 계정으로** 움직입니다. 환경변수 값 보기, 삭제, 결제, 권한 변경은 시키지 않습니다. 이메일 인증 코드·GitHub 권한 허용·비밀번호는 사람이 직접 합니다(강사 시험 때도 이 단계는 사람이 했습니다).
+- 화면 캡처를 자료에 쓸 때는 계정 이름·이메일·다른 프로젝트 이름이 찍히지 않게 가립니다.
+
+> 템플릿 챗봇은 **4/7~4/13 설비별 합계만** 알고, 모르는 건 "모른다"고 답하게 만들었습니다(지어내지 않게). "4월 9일 사용량"처럼 범위 밖을 물으면 모른다고 합니다. 일별 데이터도 알게 하는 것이 미니 프로젝트 과제 예시입니다.
 
 | 처음 ❌ | 흔한 원인 | 고치는 법 |
 |---|---|---|

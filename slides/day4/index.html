@@ -646,6 +646,22 @@ bash day4/lambda/cleanup_aws.sh</pre>
 </section>
 
 <section class="slide">
+  <h2>브라우저 MCP 두 가지: Playwright vs Aside</h2>
+  <table class="tbl wide" style="margin-top:22px; font-size:17px">
+    <thead><tr><th></th><th>Playwright MCP</th><th>Aside MCP (선택)</th></tr></thead>
+    <tbody>
+      <tr><td>어떤 브라우저</td><td>매번 새로 뜨는 빈 브라우저</td><td><strong>내가 로그인해 둔</strong> 브라우저</td></tr>
+      <tr><td>비용·설치</td><td>무료 오픈소스, <code>npx @playwright/mcp</code></td><td>앱 설치, 무료 등급 주 125크레딧</td></tr>
+      <tr><td>잘하는 일</td><td>배포한 내 사이트 열기·<code>/check</code> 확인·반복 테스트</td><td>Vercel 대시보드 같은 로그인 필요한 작업, 화면 캡처</td></tr>
+      <tr><td>못 하는 일</td><td>로그인이 필요한 곳</td><td>인증 코드·권한 허용(사람이 직접)</td></tr>
+      <tr><td>조심</td><td>거의 없음</td><td><strong>내 계정 권한</strong>: 삭제·결제·키 보기 금지, 캡처 속 개인정보 가리기</td></tr>
+    </tbody>
+  </table>
+  <div class="punch" style="margin-top:18px; font-size:18px">새 브라우저로 <strong>확인</strong>은 Playwright, 로그인한 채로 <strong>작업</strong>은 Aside. 내 계정으로 움직이는 도구일수록 맡길 일을 좁게.</div>
+  <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
+</section>
+
+<section class="slide">
   <h2>Vercel 검사에서 자주 나오는 ❌</h2>
   <table class="tbl wide" style="margin-top:22px; font-size:17px">
     <thead><tr><th>처음 ❌</th><th>흔한 원인</th><th>고치는 법</th></tr></thead>
