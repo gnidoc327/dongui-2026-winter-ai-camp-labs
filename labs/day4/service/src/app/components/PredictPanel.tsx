@@ -14,8 +14,19 @@ export default function PredictPanel() {
 
   async function run() {
     setLoading(true);
-    setResult(await fetch(`/api/predict?ts=${ts}`).then((r) => r.json()));
-    setLoading(false);
+    try {
+      const res = await fetch(`/api/predict?ts=${ts}`);
+      const text = await res.text();
+      try {
+        setResult(JSON.parse(text));
+      } catch {
+        setResult({ error: `서버 응답 오류 (HTTP ${res.status}). /check 화면에서 어디가 문제인지 확인하세요.` });
+      }
+    } catch (e) {
+      setResult({ error: `서버에 연결하지 못했습니다: ${String(e)}` });
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (

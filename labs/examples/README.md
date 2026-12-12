@@ -15,7 +15,7 @@
 ## 실행
 
 ```bash
-cd labs
+cd ~/dongui-2026-winter-ai-camp-labs/labs
 uv run python examples/01_dashboard/app.py   # 다른 예제는 폴더 이름만 바꾸기
 ```
 

@@ -42,5 +42,5 @@ def power(label: str, freq: str = "1h", **kwargs):
 
 
 def launch(demo) -> None:
-    demo.launch(server_name="127.0.0.1",
+    demo.launch(server_name="127.0.0.1", inbrowser=True,
                 server_port=int(os.environ.get("GRADIO_SERVER_PORT", "7860")))

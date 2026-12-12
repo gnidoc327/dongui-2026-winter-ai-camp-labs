@@ -11,7 +11,7 @@
 ## API
 
 - `GET /api/usage?start=2025-04-07&end=2025-04-14` — 지금과 같음 (공장 전체)
-- `GET /api/usage?start=...&end=...&equipment=3호기` — `series`가 그 설비의 시간별 kW로 바뀜
+- `GET /api/usage?start=...&end=...&equipment=3호기` — `hourly`가 그 설비의 시간별 kW로 바뀜
 - 응답에 `equipmentList: string[]` 추가 (드롭다운용)
 
 ## 오류 처리

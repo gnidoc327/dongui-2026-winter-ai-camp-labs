@@ -69,7 +69,8 @@ cp .env.example .env.local                  # 설정 파일 만들기
 #   .env.local 을 열어 PREDICT_URL 과 LLM 키를 넣는다 (키가 없으면 LLM_PROVIDER=ollama)
 npm install
 npm run dev                                 # http://localhost:3000
-npm run check                               # (다른 터미널에서) 설정·DB·예측·LLM 계층별 검사
+# 터미널을 하나 더 열어서:
+#   cd ~/dongui-2026-winter-ai-camp-labs/labs/day4/service && npm run check    # 설정·DB·예측·LLM 계층별 검사
 ```
 
 > **Gemini 키 이름 주의**: 노트북(`labs/.env`)에서는 `GEMINI_API_KEY`, 이 서비스(`.env.local`, Vercel)에서는 **`GOOGLE_GENERATIVE_AI_API_KEY`** 입니다. 값은 같은 키를 넣습니다.
@@ -125,8 +126,8 @@ bash day4/lambda/update_model.sh                # 원래 설정으로 되돌리�
 | 내 모델 파일 | `s3://power-predict-models-…/models/s07/` | 나 |
 | 모델 파일 버킷, 실행 역할, 공용 이미지 | `power-predict-models-…`, `power-predict-lambda-role`, `power-predict:course-arm64` | 강사 (수업 전에 미리) |
 
-- Docker 이미지(약 1.3GB)는 강사가 한 번만 올려 두고 다 같이 씁니다. 30명이 각자 올리면 강의실 인터넷이 멈춥니다. 이미지를 만들고 올리는 과정은 1절의 Floci에서 이미 해 봤습니다.
-- **남의 함수·파일은 건드리지 않습니다.** 스크립트도 내 이름이 붙은 것만 만들고 지웁니다.
+- Docker 이미지(약 1.3GB)는 강사가 한 번만 올려 두고 다 같이 씁니다. 모두가 각자 올리면 강의실 인터넷이 멈춥니다. 이미지를 만들고 올리는 과정은 1절의 Floci에서 이미 해 봤습니다.
+- **이름은 강사가 정해 준 그대로.** 스크립트는 내 이름이 붙은 것만 만들고 지웁니다. 같은 계정이라 이름을 잘못 넣으면 남의 함수·모델을 덮어쓸 수 있습니다.
 - 동시에 부를 수 있는 함수 개수에는 계정 전체 한도가 있습니다. 수업 중 `429`나 `TooManyRequests`가 나오면 잠시 뒤 다시 하고, 계속되면 강사에게 알려 주세요.
 
 ### 2-1. AWS에 예측 서버 올리기 (약 2분)
@@ -143,7 +144,7 @@ STUDENT=s07 bash day4/lambda/deploy_aws.sh   # s07 자리에 내 이름. 다음�
 
 - `app.py`를 고쳐서 내 이미지를 쓰고 싶으면 `BUILD=1 bash day4/lambda/deploy_aws.sh` (처음 3~5분. 내 이름의 저장소에 올라감).
 - 모델만 다시 학습해서 바꾸려면 `TARGET=aws bash day4/lambda/update_model.sh` (이미지는 그대로, 약 1분).
-- Kiro Powers(MCP)를 연결했다면 Kiro에게 "power-predict-s07 Lambda 함수의 상태와 함수 URL 을 알려 줘"처럼 물어볼 수 있습니다.
+- Kiro에게 "power-predict-s07 Lambda 함수의 상태와 함수 URL 을 aws 명령으로 확인해 줘"처럼 시킬 수 있습니다(Kiro가 터미널에서 `aws lambda ...`를 실행. 1일차에 연결한 aws-knowledge MCP는 AWS 문서 검색용).
 
 ### 2-2. AWS 검사
 
@@ -189,8 +190,8 @@ Vercel에 올리기 전에, 1절에서 띄운 내 노트북 서비스가 **AWS �
 ```bash
 cd ~/dongui-2026-winter-ai-camp-labs/labs/day4/service
 #   .env.local 의 PREDICT_URL 을 2-2 에서 복사한 AWS 주소로 바꾸기 (Floci 주소는 지우기)
-npm run dev                  # 켜 둔 채로, 터미널을 하나 더 열어서
-npm run check                # 계층별 검사
+npm run dev                  # 켜 둔 채로, 터미널을 하나 더 열어서 아래 줄
+cd ~/dongui-2026-winter-ai-camp-labs/labs/day4/service && npm run check    # 계층별 검사
 ```
 
 브라우저로 http://localhost:3000/check 를 열어도 같은 검사를 봅니다. **LLM까지 검사** 버튼은 LLM을 실제로 한 번 부릅니다.
@@ -235,7 +236,7 @@ gh repo create my-energy-service --private --source=. --push
 
 ```bash
 cd ~/dongui-2026-winter-ai-camp-labs/labs
-DATABASE_URL="복사한 주소" uv run python day4/db/load_to_postgres.py
+uv run python day4/db/load_to_postgres.py --ask    # 복사한 주소를 붙여 넣고 Enter (화면에 안 보임)
 ```
 
 ### 2-6. 환경변수 넣고 다시 배포

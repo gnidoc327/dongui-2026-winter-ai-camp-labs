@@ -320,7 +320,11 @@ else
           else warn "${m} 내려받기 실패. 인터넷 확인 후 다시 실행하세요"; fi
         fi
       done
-      [ "${CHAT_MODEL}" = "gemma3:1b" ] && info "메모리가 작아 gemma3:1b를 받았습니다. .env 에 LLM_MODEL=gemma3:1b 를 적으면 노트북이 이 모델을 씁니다"
+      if [ "${CHAT_MODEL}" = "gemma3:1b" ] && [ -f .env ]; then
+        if grep -q '^OLLAMA_MODEL=' .env; then sed -i.bak 's/^OLLAMA_MODEL=.*/OLLAMA_MODEL=gemma3:1b/' .env && rm -f .env.bak
+        else echo "OLLAMA_MODEL=gemma3:1b" >> .env; fi
+        info "메모리가 작아 gemma3:1b를 받고 .env 에 OLLAMA_MODEL=gemma3:1b 로 적었습니다 (로컬 LLM은 이 모델을 씁니다. 이미지는 Gemini로)"
+      fi
     fi
   fi
 fi
@@ -340,7 +344,7 @@ say ""
 echo "=== 성공 (주의 ${WARNS}개, check.py 종료 코드 ${CHECK_RC})" >> "${LOG}"
 say "${G}${B}✅ 실습 Python 환경 준비 끝${N} (주의 ${WARNS}개)"
 if [ "${CHECK_RC}" -ne 0 ]; then
-  say "   위 점검의 [실패] 항목(Kiro, API 키 등)은 가이드 3·4단계를 하면 해결됩니다. 1일차 첫 시간에는 정상입니다."
+  say "   위 점검의 [실패] 항목(Kiro, API 키, Docker 등)은 가이드 3~5단계를 하면 해결됩니다. 1일차 첫 시간에는 정상입니다."
 fi
 [ -n "${NEW_UV:-}" ] && say "   uv를 방금 설치했습니다. ${B}터미널을 닫았다 다시 열어야${N} 'uv' 명령이 보입니다."
 say ""

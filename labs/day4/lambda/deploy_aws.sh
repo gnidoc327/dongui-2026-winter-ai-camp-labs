@@ -4,7 +4,7 @@
 #   STUDENT=s07 bash day4/lambda/deploy_aws.sh      (처음 한 번. 다음부터는 STUDENT 생략 가능)
 #
 # 한 계정을 같이 쓰므로 내 자원에는 이름(s07)이 붙는다. 남의 함수·파일은 건드리지 않는다.
-# 이미지: 강사가 올려 둔 공용 이미지(power-predict:course-arm64)를 쓴다. 1.3GB 를 30명이 각자 올리지 않도록.
+# 이미지: 강사가 올려 둔 공용 이미지(power-predict:course-arm64)를 쓴다. 1.3GB 를 학생마다 올리지 않도록.
 #         app.py 를 고쳐서 내 이미지를 쓰고 싶으면 BUILD=1 을 붙인다(power-predict-<이름> 저장소에 올림).
 #
 set -euo pipefail
@@ -45,7 +45,8 @@ if [ -z "$IMAGE" ]; then
   REPO_URI=$(aws ecr describe-repositories --repository-names "$REPO_NAME" --query 'repositories[0].repositoryUri' --output text)
   # Lambda 는 OCI 이미지 인덱스를 받지 않아서 --provenance=false 로 단일 이미지로 만든다
   docker buildx build --platform "$PLATFORM" --provenance=false -t "$REPO_NAME:latest" --load . >/dev/null
-  aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO_URI%%/*}" >/dev/null 2>&1 || true
+  aws ecr get-login-password | docker login --username AWS --password-stdin "${REPO_URI%%/*}" >/dev/null 2>&1 \
+    || [ -n "${AWS_TEST_ENDPOINT:-}" ] || die "이미지 저장소(ECR) 로그인 실패. aws sts get-caller-identity 로 로그인 확인, 계속이면 강사에게 (ecr:GetAuthorizationToken 권한)"
   TAG=$(date +%Y%m%d-%H%M%S)   # 배포마다 새 태그 (같은 :latest 를 다시 쓰면 예전 이미지로 도는 일이 있음)
   docker tag "$REPO_NAME:latest" "$REPO_URI:$TAG"
   docker push -q "$REPO_URI:$TAG" >/dev/null

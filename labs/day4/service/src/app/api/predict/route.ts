@@ -11,20 +11,34 @@ export async function GET(request: Request) {
       { status: 503 },
     );
   }
+  let features: Record<string, number | null>, actual: number | null;
   try {
-    const { features, actual } = await getFeatures(ts);
-    if (Object.values(features).some((v) => v === null)) {
-      return Response.json({ error: `${ts} 의 앞쪽 데이터가 부족해 예측할 수 없습니다 (최소 1주 전 데이터 필요).` }, { status: 400 });
-    }
-    const res = await fetch(predictUrl, {
+    ({ features, actual } = await getFeatures(ts));
+  } catch (e) {
+    return Response.json({ error: "DB에서 데이터를 읽지 못했습니다 (DATABASE_URL·데이터 넣기 확인, /check 1-1·2-1).", detail: String(e) }, { status: 500 });
+  }
+  if (Object.values(features).some((v) => v === null)) {
+    return Response.json({ error: `${ts} 의 앞쪽 데이터가 부족해 예측할 수 없습니다 (최소 1주 전 데이터 필요).` }, { status: 400 });
+  }
+  let res: Response;
+  try {
+    res = await fetch(predictUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(features),
     });
-    const body = await res.json();
-    if (!res.ok) return Response.json({ error: "예측 서버 오류", detail: body }, { status: 502 });
-    return Response.json({ ts, features, prediction_kw: body.predictions[0], actual_kw: actual, model: body.model });
   } catch (e) {
-    return Response.json({ error: "예측 서버(Lambda)에 연결하지 못했습니다.", detail: String(e) }, { status: 502 });
+    return Response.json({ error: "예측 서버(Lambda)에 연결하지 못했습니다 (PREDICT_URL 확인, /check 3-1).", detail: String(e) }, { status: 502 });
   }
+  const text = await res.text();
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    return Response.json({ error: `예측 서버 응답이 JSON 이 아닙니다 (HTTP ${res.status})`, detail: text.slice(0, 200) }, { status: 502 });
+  }
+  if (!res.ok || !Array.isArray(body.predictions)) {
+    return Response.json({ error: `예측 서버 오류 (HTTP ${res.status})`, detail: body }, { status: 502 });
+  }
+  return Response.json({ ts, features, prediction_kw: body.predictions[0], actual_kw: actual, model: body.model });
 }

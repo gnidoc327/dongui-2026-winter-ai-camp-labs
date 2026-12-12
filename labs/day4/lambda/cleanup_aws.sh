@@ -15,7 +15,7 @@ else
   echo "  내 저장소 없음 (BUILD=1 을 안 썼으면 정상)"
 fi
 if [ -n "$(aws s3 ls "s3://$BUCKET/$PREFIX" 2>/dev/null)" ]; then
-  aws s3 rm "s3://$BUCKET/$PREFIX" --recursive --quiet && echo "  모델 파일 지움"
+  aws s3 rm "s3://$BUCKET/$PREFIX" --recursive --quiet && echo "  모델 파일 지움" || echo "  ⚠️  모델 파일을 못 지웠습니다 (위 오류를 강사에게)"
 else
   echo "  모델 파일 없음"
 fi

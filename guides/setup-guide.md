@@ -85,7 +85,7 @@ wsl -l -v
 |---|---|
 | `0x80370102` 오류, "가상 머신 플랫폼을 사용하도록 설정" 안내 | BIOS에서 **가상화(Intel VT-x / AMD SVM)** 를 켜야 합니다. 노트북 제조사마다 방법이 달라 강사와 함께 합니다 |
 | `wsl -l -v`의 VERSION이 1 | PowerShell(관리자)에서 `wsl --set-version Ubuntu 2` |
-| 예전에 설치한 Ubuntu가 20.04 | Kiro CLI가 동작하지 않습니다. `wsl --install -d Ubuntu-24.04`로 새로 설치 |
+| 예전에 설치한 Ubuntu가 20.04 | Kiro CLI가 동작하지 않습니다. `wsl --install -d Ubuntu-24.04`로 새로 설치한 뒤 `wsl --set-default Ubuntu-24.04`. 이후 이 가이드의 `Ubuntu`는 `Ubuntu-24.04`로 바꿔 읽습니다(시작 메뉴, Docker WSL Integration, `\\wsl.localhost\Ubuntu-24.04\...`). 이름은 `wsl -l -v`로 확인 |
 | `wsl --install`이 도움말만 출력 | WSL이 이미 일부 설치된 상태. `wsl --install -d Ubuntu-24.04` |
 | 메모리 8GB 노트북에서 느림 | 아래 "WSL 메모리 늘리기" 참고 |
 
@@ -117,6 +117,8 @@ git clone https://github.com/gnidoc327/dongui-2026-winter-ai-camp-labs.git
 cd dongui-2026-winter-ai-camp-labs/labs
 bash setup.sh
 ```
+
+끝나면 JupyterLab이 브라우저에 뜨고, 이 터미널은 JupyterLab이 차지합니다. 다음 명령은 **터미널 창(탭)을 하나 더 열어서** 입력하세요. JupyterLab을 끄려면 이 창에서 `Ctrl + C`를 두 번 누릅니다.
 
 `setup.sh`가 하는 일 (여러 번 실행해도 됩니다. 이미 된 단계는 건너뜁니다):
 
@@ -403,6 +405,8 @@ uv run jupyter lab
 kiro --install-extension ms-python.python
 kiro --install-extension ms-toolsai.jupyter
 ```
+
+> macOS에서 `kiro: command not found`가 나오면 확장 메뉴에서 설치하면 됩니다(또는 Kiro에서 `Cmd + Shift + P` → `Shell Command: Install 'kiro' command in PATH` 후 터미널을 다시 엽니다).
 
 2. **Restricted Mode(제한 모드) 끄기** (처음 한 번): Kiro는 처음 여는 폴더를 제한 모드로 열어 Python·Jupyter 확장을 꺼 둡니다. 실습 중 계속 뜨지 않게 꺼 둡니다.
    - `Cmd/Ctrl + ,` 로 설정 열기 → 검색창에 `workspace trust` → **Security › Workspace › Trust: Enabled** 체크 해제

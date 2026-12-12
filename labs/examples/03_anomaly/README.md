@@ -9,11 +9,11 @@
 ## 실행
 
 ```bash
-cd labs
+cd ~/dongui-2026-winter-ai-camp-labs/labs
 uv run python examples/03_anomaly/app.py
 ```
 
-브라우저에서 http://127.0.0.1:7860 이 열립니다. 끝낼 때는 터미널에서 `Ctrl + C`. 다른 포트: `GRADIO_SERVER_PORT=7861 uv run python ...`
+브라우저가 http://127.0.0.1:7860 을 엽니다(안 열리면 이 주소를 직접 붙여 넣기). 끝낼 때는 터미널에서 `Ctrl + C`. 다른 포트: `GRADIO_SERVER_PORT=7861 uv run python ...`
 
 ## 화면
 

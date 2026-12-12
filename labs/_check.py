@@ -24,7 +24,7 @@ import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-GUIDE = "guides/setup-guide.md"
+GUIDE = "../guides/setup-guide.md"  # labs 폴더 기준
 
 MIN_PYTHON = (3, 11)
 MIN_DISK_GB = 20
@@ -251,9 +251,11 @@ def check_cp1(rep: Report) -> tuple[str, float | None]:
             rep.item(WARN, "Homebrew", "없음", "터미널 설정 가이드 3단계 (설치했다면 경로 설정 후 터미널 다시 열기)")
 
     free_gb = shutil.disk_usage(HERE).free / 1024**3
-    if free_gb < MIN_DISK_GB:
-        rep.item(FAIL, "저장 공간", f"남은 공간 {free_gb:.0f}GB",
-                 f"모델·데이터용으로 {MIN_DISK_GB}GB 이상 비워 두세요")
+    if free_gb < 5:
+        rep.item(FAIL, "저장 공간", f"남은 공간 {free_gb:.0f}GB", "5GB 이상 비워 두세요 (Docker 이미지·노트북 결과가 들어갈 자리)")
+    elif free_gb < MIN_DISK_GB:
+        rep.item(WARN, "저장 공간", f"남은 공간 {free_gb:.0f}GB",
+                 f"설치가 끝났다면 괜찮습니다. 3·4일차 Docker용으로 여유가 있으면 좋습니다(권장 {MIN_DISK_GB}GB)")
     else:
         rep.item(OK, "저장 공간", f"남은 공간 {free_gb:.0f}GB")
 
@@ -261,7 +263,8 @@ def check_cp1(rep: Report) -> tuple[str, float | None]:
         rep.item(WARN, "작업 폴더", str(HERE),
                  "Windows 드라이브(/mnt/c)는 느립니다. WSL 홈(~)에 저장소를 받으세요 (가이드 2단계)")
 
-    return kind, (host_ram or ram)
+    # 로컬 모델 권장은 setup.sh 와 같은 기준: 실제로 모델이 도는 곳의 메모리(WSL은 WSL 몫)
+    return kind, ram
 
 
 def check_cp2(rep: Report) -> None:
@@ -281,8 +284,7 @@ def check_cp2(rep: Report) -> None:
         code, out = run([sys_py, "-c", "import sys; print('%d.%d.%d' % sys.version_info[:3])"])
         sv = parse_version(out) if code == 0 else None
         if sv and sv[:2] < MIN_PYTHON:
-            rep.item(WARN, "시스템 python3", f"{out} ({sys_py})",
-                     "노트북 기본 Python이 오래됐습니다. 실습은 항상 `uv run ...`으로 실행하세요 "
+            rep.item(OK, "시스템 python3", f"{out} ({sys_py}) — 실습에선 안 씀. 항상 `uv run ...`으로 실행 "
                      "(`python3 파일.py`로 실행하면 오류가 납니다)")
 
     in_venv = sys.prefix != getattr(sys, "base_prefix", sys.prefix)
@@ -312,14 +314,14 @@ def check_cp2(rep: Report) -> None:
             rep.item(OK, dist, ver)
         except Exception as e:  # noqa: BLE001 — 어떤 오류든 설치 문제로 본다
             missing.append(dist)
-            rep.item(FAIL, dist, type(e).__name__, "실습 폴더에서 `uv sync` 실행")
+            rep.item(FAIL, dist, type(e).__name__, "실습 폴더에서 `uv sync --inexact` 실행")
     if not missing:
         try:
             import torch  # noqa: PLC0415
             x = torch.ones(2, 2) @ torch.ones(2, 2)
             rep.item(OK, "torch 계산", f"CPU 연산 정상 (합계 {int(x.sum())})")
         except Exception as e:  # noqa: BLE001
-            rep.item(FAIL, "torch 계산", str(e)[:80], "`uv sync --reinstall-package torch`")
+            rep.item(FAIL, "torch 계산", str(e)[:80], "`uv sync --inexact --reinstall-package torch`")
 
 
 def check_cp3(rep: Report, kind: str) -> None:
@@ -439,9 +441,12 @@ def check_mcp(rep: Report, kind: str) -> None:
         check_mcp_file(rep, "IDE·CLI 공통", [home_cfg, work_cfg], want_headless=False)
 
 
-def check_cp4(rep: Report, ram_gb: float | None, quick: bool) -> None:
+def check_cp4(rep: Report, ram_gb: float | None, quick: bool, kind: str = "") -> None:
     rep.section("4단계", "LLM (Ollama·Upstage·Gemini)")
-    want = MODEL_BIG if (ram_gb or 0) >= 7.5 else MODEL_SMALL
+    # setup.sh 와 같은 기준 (macOS 8GB 미만, WSL 몫 4GB 미만이면 작은 모델). .env 의 OLLAMA_MODEL 이 있으면 그것
+    from common import llm  # noqa: PLC0415
+    small = (ram_gb or 0) < (7.5 if kind == "mac" else 3.5)
+    want = llm.ollama_model() if os.environ.get("OLLAMA_MODEL", "").strip() else (MODEL_SMALL if small else MODEL_BIG)
 
     code, out = run(["ollama", "--version"])
     if code == 0:
@@ -528,7 +533,10 @@ def check_llm_api(rep: Report, quick: bool) -> None:
             msg = str(e).replace("\n", " ")[:90]
             rep.item(FAIL, label, f"호출 실패: {type(e).__name__}: {msg}",
                      "키를 다시 복사해 넣었는지, 크레딧·한도가 남았는지 확인하세요")
-    if working == 0:
+    if working == 0 and (os.environ.get("LLM_PROVIDER") or "").strip().lower() == "ollama":
+        rep.item(WARN, "클라우드 LLM", "키 없음 (LLM_PROVIDER=ollama 라 로컬만 씀)",
+                 "이미지·한국어 품질이 필요하면 Gemini 키를 넣으세요 (가이드 4-2)")
+    elif working == 0:
         rep.item(FAIL, "클라우드 LLM", "동작하는 API가 없습니다",
                  "Upstage와 Gemini 중 하나 이상 키를 발급해 labs/.env에 넣으세요 (가이드 4-2)")
 
@@ -590,7 +598,7 @@ def main() -> int:
     else:
         check_cp2(rep)
         check_cp3(rep, kind)
-        check_cp4(rep, ram, args.quick)
+        check_cp4(rep, ram, args.quick, kind)
         check_llm_api(rep, args.quick)
         check_cp5(rep)
 

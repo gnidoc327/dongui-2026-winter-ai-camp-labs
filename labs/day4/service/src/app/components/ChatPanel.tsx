@@ -9,6 +9,8 @@ export default function ChatPanel() {
     transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
   const [input, setInput] = useState("");
+  // 오류가 난 뒤에도(status "error") 다시 물어볼 수 있게, 답을 받는 중일 때만 막는다
+  const busy = status === "submitted" || status === "streaming";
 
   return (
     <section className="card chat">
@@ -31,8 +33,8 @@ export default function ChatPanel() {
           }
         }}
       >
-        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="질문을 입력하세요" disabled={status !== "ready"} />
-        <button type="submit" disabled={status !== "ready"}>보내기</button>
+        <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="질문을 입력하세요" disabled={busy} />
+        <button type="submit" disabled={busy}>보내기</button>
       </form>
     </section>
   );

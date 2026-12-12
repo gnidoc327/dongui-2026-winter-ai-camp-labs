@@ -24,7 +24,16 @@ if (res.status === 404) {
   console.log("❌ HTTP 404: /api/check 가 없습니다 → 최신 코드를 GitHub 에 올렸는지(git push), Vercel 배포가 끝났는지 확인");
   process.exit(1);
 }
-const r = await res.json();
+const raw = await res.text();
+let r;
+try {
+  r = JSON.parse(raw);
+} catch {
+  console.log(`❌ HTTP ${res.status}: 검사 결과가 아닌 응답이 왔습니다 (서버가 죽었거나 빌드 오류)`);
+  console.log(`     ${raw.replace(/\s+/g, " ").slice(0, 200)}`);
+  console.log(base.includes("localhost") ? "     → npm run dev 터미널의 빨간 오류를 확인" : "     → Vercel 프로젝트 → Deployments → 최신 배포의 Logs 확인");
+  process.exit(1);
+}
 console.log(`[검사 대상] ${r.where} · ${base}\n`);
 for (const c of r.checks) {
   console.log(`${ICON[c.status]} ${c.id} ${c.layer} · ${c.title} — ${c.detail}`);

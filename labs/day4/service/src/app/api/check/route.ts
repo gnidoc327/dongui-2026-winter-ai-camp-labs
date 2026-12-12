@@ -128,11 +128,14 @@ export async function GET(request: Request) {
         const src = r.json.model?.source ?? "";
         add({ id: "3-2", layer: "모델", title: "모델 출처", status: src.startsWith("s3://") ? "ok" : "warn",
           detail: src.startsWith("s3://") ? src : `image (S3에서 못 받음 ${r.json.model?.s3_error ?? ""})`.slice(0, 160),
-          hint: "예측은 됩니다. labs 폴더에서 TARGET=aws uv run python day4/lambda/check_aws.py 로 S3·권한 확인" });
+          hint: `예측은 됩니다. ${isLocalUrl(predictUrl) ? "labs 폴더에서 uv run python day4/lambda/check_aws.py" : "labs 폴더에서 TARGET=aws uv run python day4/lambda/check_aws.py"} 로 S3·권한 확인` });
       } else {
-        const hint = r.status === 403 ? "주소가 틀렸거나(끝까지 정확히 복사했는지) 함수 URL 공개 권한이 빠졌습니다. labs 폴더에서 TARGET=aws uv run python day4/lambda/check_aws.py 로 확인"
+        const lambdaCheck = isLocalUrl(predictUrl)
+          ? "labs 폴더에서 uv run python day4/lambda/check_aws.py (Floci)"
+          : "labs 폴더에서 TARGET=aws uv run python day4/lambda/check_aws.py";
+        const hint = r.status === 403 ? `주소가 틀렸거나(끝까지 정확히 복사했는지) 함수 URL 공개 권한이 빠졌습니다. ${lambdaCheck} 로 확인`
           : r.status === 429 ? "동시 실행 한도 초과. 잠시 뒤 다시, 계속이면 강사에게"
-          : "labs 폴더에서 TARGET=aws uv run python day4/lambda/check_aws.py 로 어디가 문제인지 확인";
+          : `${lambdaCheck} 로 어디가 문제인지 확인`;
         add({ id: "3-1", layer: "모델", title: "예측 서버 호출", status: "fail", detail: `HTTP ${r.status}: ${r.text.slice(0, 120)}`, hint });
       }
     } catch (e) {

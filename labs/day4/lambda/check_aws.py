@@ -27,15 +27,17 @@ if TARGET == "aws":
     if not student:
         sys.exit("❌ 내 이름이 없습니다. 예: STUDENT=s07 TARGET=aws uv run python day4/lambda/check_aws.py")
     NAME = f"power-predict-{student.lower()}"
-    REGION = os.environ.get("REGION") or os.environ.get("AWS_DEFAULT_REGION") or "ap-northeast-2"
+    REGION = os.environ.get("REGION") or "ap-northeast-2"   # deploy_aws.sh(_aws_common.sh) 와 같은 규칙
     KW = {"region_name": REGION}   # AWS_ENDPOINT_URL 이 있으면 boto3 가 알아서 씀(강사 시험용)
     REDEPLOY = "bash day4/lambda/deploy_aws.sh"
+    REBUILD = "BUILD=1 bash day4/lambda/deploy_aws.sh"
 else:
     NAME = "power-predict"
     REGION = "us-east-1"
     KW = {"region_name": REGION, "endpoint_url": "http://localhost:4566",
           "aws_access_key_id": "test", "aws_secret_access_key": "test"}
     REDEPLOY = "bash day4/lambda/deploy_floci.sh"
+    REBUILD = REDEPLOY
 
 CFG = Config(read_timeout=90, retries={"max_attempts": 1})
 results = []   # (상태, 제목)
@@ -71,7 +73,10 @@ try:
     ident = sts.get_caller_identity()
     report("ok", "1 로그인", f"계정 {ident['Account']} · {ident['Arn'].split('/')[-1]}")
 except EndpointConnectionError:
-    report("fail", "1 로그인", "Floci 에 연결할 수 없음", "cd day4 && docker compose up -d 로 Floci 를 켜기")
+    if TARGET == "aws":
+        report("fail", "1 로그인", "AWS 에 연결할 수 없음", "인터넷(학교 Wi-Fi 로그인 등) 확인 후 다시")
+    else:
+        report("fail", "1 로그인", "Floci 에 연결할 수 없음", "labs 폴더에서 (cd day4 && docker compose up -d) 로 Floci 를 켜기")
     finish()
 except Exception as e:  # noqa: BLE001
     report("fail", "1 로그인", str(e)[:150], "aws configure (또는 aws sso login) 후 aws sts get-caller-identity 로 확인")
@@ -144,7 +149,7 @@ try:
         import base64
         log = base64.b64decode(r.get("LogResult", "")).decode(errors="ignore").strip().splitlines()[-6:]
         report("fail", "6 직접 호출", f"함수 안에서 오류: {payload.get('errorMessage', '')[:150]}",
-               "아래 로그를 보고 app.py 를 고친 뒤 BUILD=1 로 다시 배포\n       " + "\n       ".join(log))
+               f"아래 로그를 보고 app.py 를 고친 뒤 {REBUILD} 로 다시 배포\n       " + "\n       ".join(log))
     else:
         body = json.loads(payload.get("body", "{}")) if "body" in payload else payload
         model = body.get("model", {})

@@ -55,7 +55,7 @@ with gr.Blocks(title="설비 이상 감지 알리미") as demo:
     with gr.Row():
         source = gr.Dropdown(_shared.available_sources(), value=_shared.DEFAULT_SOURCE, label="데이터")
         equipment = gr.Dropdown(EQUIPMENT, value="분쇄기(1)", label="설비")
-        threshold = gr.Slider(2, 6, value=3, step=0.5, label="경보 기준 (평소 흔들림의 몇 배)")
+        threshold = gr.Slider(2, 4.5, value=3, step=0.5, label="경보 기준 (평소 흔들림의 몇 배)")
     btn = gr.Button("찾기", variant="primary")
     summary = gr.Markdown()
     chart = gr.Plot()

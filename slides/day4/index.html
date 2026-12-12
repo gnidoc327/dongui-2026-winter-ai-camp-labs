@@ -548,9 +548,9 @@ npm run check   <span class="c"># 다른 터미널에서, 계층별 검사</span
     </div>
     <pre class="code" style="font-size:14px"><span class="c"># lambda/Dockerfile</span>
 FROM public.ecr.aws/lambda/python:3.12
-COPY requirements.txt .
-RUN pip install -r requirements.txt
-COPY app.py model.joblib ${LAMBDA_TASK_ROOT}
+COPY requirements.txt ${LAMBDA_TASK_ROOT}/
+RUN pip install -r ${LAMBDA_TASK_ROOT}/requirements.txt
+COPY app.py model.joblib model_info.json ${LAMBDA_TASK_ROOT}/
 CMD [<span class="k">"app.handler"</span>]
 
 <span class="c"># 로컬 시험 결과 (2025-04-09 14시)</span>
@@ -591,7 +591,7 @@ s3.download_file(bucket, prefix + <span class="k">"model.joblib"</span>, ...)
     <div class="steps" style="gap:18px">
       <div><div class="n">1</div><div><b>내 함수</b><span><code>power-predict-s07</code> (강사가 정해 준 이름)</span></div></div>
       <div><div class="n">2</div><div><b>내 모델 파일</b><span>공용 버킷의 <code>models/s07/</code></span></div></div>
-      <div><div class="n">3</div><div><b>이미지·버킷·역할은 공용</b><span>강사가 미리 준비. 1.3GB 이미지를 30명이 올리지 않도록</span></div></div>
+      <div><div class="n">3</div><div><b>이미지·버킷·역할은 공용</b><span>강사가 미리 준비. 1.3GB 이미지를 모두가 따로 올리지 않도록</span></div></div>
       <div><div class="n">4</div><div><b>바로 검사</b><span><code>deploy_aws.sh</code> 끝에 <code>check_aws.py</code>가 자동으로</span></div></div>
     </div>
     <pre class="code" style="font-size:14px"><span class="c"># labs 폴더에서</span>
@@ -607,7 +607,7 @@ PREDICT_URL=https://....on.aws/  <span class="c"># 복사</span>
 <span class="c"># 다 쓰면 내 것만 지우기</span>
 bash day4/lambda/cleanup_aws.sh</pre>
   </div>
-  <div class="punch" style="margin-top:20px; font-size:18px">남의 함수·파일은 건드리지 않습니다. 스크립트도 <strong>내 이름이 붙은 것만</strong> 만들고 지웁니다.</div>
+  <div class="punch" style="margin-top:20px; font-size:18px">이름표가 곧 규칙입니다. 스크립트는 <strong>내 이름이 붙은 것만</strong> 만들고 지웁니다. 이름을 잘못 넣으면 남의 것을 덮어쓸 수 있으니 강사가 정해 준 이름 그대로.</div>
   <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
 </section>
 
@@ -615,7 +615,7 @@ bash day4/lambda/cleanup_aws.sh</pre>
   <h2>Kiro Powers(MCP): Kiro가 AWS를 직접 다루게</h2>
   <div class="cols3" style="margin-top:34px">
     <div><h3>aws-knowledge</h3><p>AWS 공식 문서를 찾아 답합니다. "Lambda 함수 URL을 만드는 법"을 물어보세요.</p></div>
-    <div><h3>AWS 작업</h3><p>“power-predict-s07 상태 알려줘”처럼 <strong>내 이름이 붙은</strong> 함수·모델 폴더를 Kiro에게 말로 물어봅니다(공용 계정이라 남의 자원은 권한이 없음).</p></div>
+    <div><h3>AWS 작업</h3><p>“power-predict-s07 상태 알려줘”처럼 <strong>내 이름이 붙은</strong> 함수·모델 폴더를 Kiro에게 말로 물어봅니다(이름을 정확히: 같은 계정이라 남의 것도 보입니다).</p></div>
     <div><h3>playwright</h3><p>배포한 화면을 브라우저로 열어 동작을 확인하게 시킵니다.</p></div>
   </div>
   <div class="punch">Kiro에게 시킬 때도 <strong>키와 비밀번호는 채팅에 붙여 넣지 않습니다.</strong> 환경변수와 AWS 프로필로만.</div>
@@ -641,7 +641,7 @@ bash day4/lambda/cleanup_aws.sh</pre>
       <tr><td>5. Vercel 검사</td><td><code>https://내주소.vercel.app/check</code></td><td><code>npm run check -- 주소 --llm</code></td></tr>
     </tbody>
   </table>
-  <p class="mini" style="margin-top:14px"> 실제 Vercel·Neon·AWS 계정으로 돌려 보기 전 절차입니다. 무료 Hobby 플랜은 개인·비상업 용도입니다.</p>
+  <p class="mini" style="margin-top:14px">무료 Hobby 플랜은 개인·비상업 용도입니다. 실제 Vercel·Neon·AWS 계정으로 돌려 보기 전 절차입니다.</p>
   <footer class="foot"><span>동의대 동계 AI 교육 · 4일차</span><span class="pg"></span></footer>
 </section>
 

@@ -3,8 +3,9 @@
 세 곳 모두 OpenAI 방식 API를 지원하므로, 어디를 쓸지는 설정(.env)만 바꾸면 됩니다.
 
 설정 (labs/.env, 예시는 labs/.env.example):
-    LLM_PROVIDER=ollama        # ollama | upstage | gemini
-    LLM_MODEL=                 # 비우면 기본 모델
+    LLM_PROVIDER=gemini        # gemini | upstage | ollama
+    LLM_MODEL=                 # 비우면 기본 모델 (LLM_PROVIDER 쪽 모델 이름)
+    OLLAMA_MODEL=gemma3:4b     # 로컬 모델 (메모리가 작으면 setup.sh 가 gemma3:1b 로 적어 둠)
     UPSTAGE_API_KEY=...
     GEMINI_API_KEY=...
 
@@ -70,12 +71,31 @@ def load_env(path: Path = ENV_FILE) -> None:
         os.environ.setdefault(key.strip(), value)
 
 
+_warned_fallback = False
+
+
 def get_provider(name: str | None = None) -> Provider:
+    """공급자를 고른다. .env 의 공급자 키가 아직 없으면(1일차 키 발급 전) 로컬 ollama 로 대신 답한다.
+    provider="gemini" 처럼 직접 고른 경우에는 대신하지 않고 키 안내 오류를 낸다."""
+    global _warned_fallback
     load_env()
+    explicit = name is not None
     name = (name or os.environ.get("LLM_PROVIDER") or "ollama").strip().lower()
     if name not in PROVIDERS:
         raise LLMConfigError(f"LLM_PROVIDER='{name}'는 지원하지 않습니다. ollama, upstage, gemini 중 하나를 쓰세요.")
-    return PROVIDERS[name]
+    p = PROVIDERS[name]
+    if not explicit and p.key_env and not os.environ.get(p.key_env, "").strip():
+        if not _warned_fallback:
+            print(f"[안내] labs/.env 에 {p.key_env} 가 아직 없어 로컬 ollama({ollama_model()})로 대신 답합니다. "
+                  f"키 발급: {p.signup} (세팅 가이드 4-2)", file=sys.stderr)
+            _warned_fallback = True
+        return PROVIDERS["ollama"]
+    return p
+
+
+def ollama_model() -> str:
+    load_env()
+    return os.environ.get("OLLAMA_MODEL", "").strip() or PROVIDERS["ollama"].default_model
 
 
 def get_client(provider: str | None = None):
@@ -92,7 +112,12 @@ def get_client(provider: str | None = None):
             )
     else:
         key = "ollama"  # Ollama는 키가 필요 없지만 값은 있어야 함
-    model = os.environ.get("LLM_MODEL", "").strip() if provider is None else ""
+    model = ""
+    env_name = (os.environ.get("LLM_PROVIDER") or "ollama").strip().lower()
+    if p.name == env_name and (provider is None or provider.strip().lower() == env_name):
+        model = os.environ.get("LLM_MODEL", "").strip()   # 대신 ollama 로 왔으면 LLM_MODEL(다른 공급자 모델)은 쓰지 않음
+    if p.name == "ollama" and not model:
+        model = ollama_model()
     return OpenAI(base_url=p.base_url, api_key=key, timeout=120), (model or p.default_model)
 
 

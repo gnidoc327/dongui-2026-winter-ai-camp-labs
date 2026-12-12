@@ -53,6 +53,8 @@ def _day(day: str) -> pd.DataFrame:
     d = d[d.date == day]
     if d.empty:
         raise ValueError(f"{day} 데이터가 없습니다. {DATE_HINT}")
+    if d.hour.nunique() < 20:   # 데이터 마지막 날(4/30)처럼 몇 시간만 있는 날은 하루치로 보면 틀림
+        raise ValueError(f"{day} 는 데이터가 {d.hour.nunique()}시간뿐이라 하루치로 볼 수 없습니다. {DATE_HINT}")
     return d
 
 
@@ -111,6 +113,7 @@ def find_anomalies(day: str, equipment: str = "", threshold: float = 3.0) -> lis
     if equipment:
         _check_equipment(equipment)
         d = d[d.equipment == equipment]
+    threshold = min(float(threshold), 4.0)   # 같은 요일·시각 표본이 20개 남짓이라 z가 4.7을 넘기 어려움 → 너무 크면 늘 "이상 없음"
     d["z"] = (d.active_kw - d.normal_kw) / d.spread_kw
     d["pf_drop"] = d.normal_pf - d.power_factor
     flag = (d.z.abs() > threshold) | (d.pf_drop > 10)
@@ -136,8 +139,14 @@ def get_trend(equipment: str, end_day: str, days: int = 14) -> dict:
     end = pd.Timestamp(end_day) + pd.Timedelta(days=1)
     d = h[(h.equipment == equipment) & (h.ts >= end - pd.Timedelta(days=int(days))) & (h.ts < end)]
     daily = d.groupby("date").active_kw.mean().round(2)
-    first, last = daily.iloc[: len(daily) // 2].mean(), daily.iloc[len(daily) // 2:].mean()
-    return {"일평균_kW": daily.to_dict(), "앞쪽평균": round(first, 2), "뒤쪽평균": round(last, 2),
+    # 쉬는 날(주말·공휴일)이 앞뒤 한쪽에 몰리면 마모가 아니라 달력 때문에 변화율이 커진다 → 일하는 날만 비교
+    # 공휴일 목록 없이: 월~금 중 공장 전체가 평소의 절반도 안 쓴 날을 쉬는 날로 본다
+    total = h[(h.ts >= end - pd.Timedelta(days=int(days))) & (h.ts < end)].groupby("date").active_kw.sum()
+    workday = (pd.to_datetime(total.index).dayofweek < 5) & (total > total.median() * 0.5)
+    work = daily[daily.index.isin(total.index[workday])]
+    first, last = work.iloc[: len(work) // 2].mean(), work.iloc[len(work) // 2:].mean()
+    return {"일평균_kW": daily.to_dict(), "비교한_날": f"일하는 날 {len(work)}일 (주말·쉬는 날 뺌)",
+            "앞쪽평균": round(first, 2), "뒤쪽평균": round(last, 2),
             "변화율_%": round((last / first - 1) * 100, 1) if first else None}
 
 

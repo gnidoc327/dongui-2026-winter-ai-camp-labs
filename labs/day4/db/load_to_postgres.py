@@ -2,8 +2,8 @@
 
     # labs 폴더에서
     uv run python day4/db/load_to_postgres.py
-    # Neon 등 다른 DB: DATABASE_URL 을 바꿔서
-    DATABASE_URL="postgresql://...neon.tech/...?sslmode=require" uv run python day4/db/load_to_postgres.py
+    # Neon 등 다른 DB: --ask 를 붙이면 주소를 물어본다 (화면·명령 기록에 남지 않음)
+    uv run python day4/db/load_to_postgres.py --ask
 
 DATABASE_URL 이 없으면 로컬 기본값(docker compose 의 postgres)을 쓴다.
 같은 데이터를 다시 넣으면 기존 행을 지우고 새로 넣는다.
@@ -21,6 +21,9 @@ sys.path.insert(0, str(LABS))
 from common.data import load_equipment, load_power  # noqa: E402
 
 URL = os.environ.get("DATABASE_URL", "postgresql://app:app@localhost:5432/factory")
+if "--ask" in sys.argv:
+    import getpass
+    URL = getpass.getpass("DATABASE_URL 붙여 넣기 (화면에 안 보임) 후 Enter: ").strip().strip('"').strip("'") or URL
 COLS = ["equipment_id", "ts", "active_kw", "peak_kw", "energy_kwh", "power_factor",
         "reactive_kvar", "voltage_v", "current_a"]
 

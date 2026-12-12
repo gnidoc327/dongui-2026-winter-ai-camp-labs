@@ -14,7 +14,17 @@ export default function UsagePanel() {
   const [data, setData] = useState<Usage | null>(null);
 
   useEffect(() => {
-    fetch(`/api/usage?start=${start}&end=${end}`).then((r) => r.json()).then(setData);
+    fetch(`/api/usage?start=${start}&end=${end}`)
+      .then(async (r) => {
+        const text = await r.text();
+        try {
+          return JSON.parse(text) as Usage;
+        } catch {
+          return { hourly: [], byEquipment: [], error: `서버 응답 오류 (HTTP ${r.status}). /check 화면에서 어디가 문제인지 확인하세요.` };
+        }
+      })
+      .catch((e) => ({ hourly: [], byEquipment: [], error: `서버에 연결하지 못했습니다: ${String(e)}` }))
+      .then(setData);
   }, [start, end]);
 
   if (!data) return <section className="card">불러오는 중...</section>;
