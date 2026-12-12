@@ -180,8 +180,9 @@ def extract_json(text: str):
     return json.loads(body[start:end + 1])
 
 
-def chat_json(prompt: str, *, retries: int = 2, **kwargs):
-    """JSON으로만 답하게 하고 파이썬 dict/list로 돌려준다. 형식이 틀리면 다시 시킨다."""
+def chat_json(prompt: str, *, retries: int = 2, safe: bool = False, **kwargs):
+    """JSON으로만 답하게 하고 파이썬 dict/list로 돌려준다. 형식이 틀리면 다시 시킨다.
+    safe=True 이면 끝내 JSON을 못 받아도 멈추지 않고 None 을 돌려준다(에이전트 반복용)."""
     ask = prompt + "\n\n설명 없이 JSON만 출력하세요."
     last = ""
     for _ in range(retries + 1):
@@ -190,6 +191,8 @@ def chat_json(prompt: str, *, retries: int = 2, **kwargs):
             return extract_json(last)
         except ValueError:
             ask = prompt + "\n\n앞의 답이 올바른 JSON이 아니었습니다. 다른 글 없이 JSON만 출력하세요."
+    if safe:
+        return None
     raise ValueError(f"JSON 답을 받지 못했습니다: {last[:200]}")
 
 

@@ -280,5 +280,6 @@ Kiro는 질문·작업마다 **크레딧**을 씁니다. 크레딧이 떨어지�
 | `Already logged in` 오류 | `kiro-cli logout` 후 다시 `kiro-cli login` |
 | 코드 방식 로그인이 거부됨 | 조직 설정으로 막혀 있을 수 있음 → 강사에게 알리기 |
 | `/mcp`에 playwright가 실패로 나옴 | `node --version`이 20 이상인지 확인(Windows는 IDE용·WSL용 각각), WSL은 6-2의 headless 등록과 브라우저 설치 |
+| Windows IDE에서 playwright만 실패 (`spawn npx ENOENT` 등) | 6-3 파일의 playwright를 `"command": "cmd", "args": ["/c", "npx", "@playwright/mcp@latest"]`로 바꾸고 저장 |
 | IDE에서 MCP 서버가 안 보임 | 설정에서 MCP 지원 켜기, 6-3 파일 저장 확인, Kiro 패널 Output → "Kiro - MCP Logs" 확인 |
 

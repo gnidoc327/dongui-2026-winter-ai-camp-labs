@@ -324,7 +324,7 @@ uv run python -m common.llm --provider gemini "한 문장으로 인사해 줘"
 ```bash
 cd ~
 curl "https://awscli.amazonaws.com/awscli-exe-linux-$(uname -m).zip" -o awscliv2.zip   # 대부분 x86_64, ARM 노트북은 aarch64
-unzip -q awscliv2.zip && sudo ./aws/install && rm -rf aws awscliv2.zip
+unzip -q awscliv2.zip && sudo ./aws/install --update && rm -rf aws awscliv2.zip
 aws --version
 ```
 
